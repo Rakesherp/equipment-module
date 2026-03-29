@@ -182,7 +182,7 @@ class FleetDriver(models.Model):
         help='All violations for this driver'
     )
     violation_count = fields.Integer(
-        string='Violations',
+        string='Violations.',
         compute='_compute_violation_count',
         store=False,
         help='Number of violations'

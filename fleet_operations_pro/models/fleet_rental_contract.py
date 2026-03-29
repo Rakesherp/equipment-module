@@ -217,7 +217,7 @@ class FleetRentalContract(models.Model):
     fuel_log_ids = fields.One2many(
         'fleet.fuel.log',
         'rental_contract_id',
-        string='Fuel Logs',
+        string='FuelLogs',
         help='All fuel logs for this rental contract'
     )
     fuel_log_count = fields.Integer(
@@ -300,7 +300,7 @@ class FleetRentalContract(models.Model):
         help='All trips during this rental'
     )
     trip_count = fields.Integer(
-        string='Trips',
+        string='Trips.',
         compute='_compute_trip_count',
         store=False,
         help='Number of trips'
