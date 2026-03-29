@@ -108,11 +108,12 @@ class WorkshopJobSheet(models.Model):
     # ========================
     # SEQUENCE
     # ========================
-    @api.model
-    def create(self, vals):
-        if vals.get("name", "New") == "New":
-            vals["name"] = self.env["ir.sequence"].next_by_code("workshop.job.sheet") or "JOB"
-        return super().create(vals)
+    @api.model_create_multi
+    def create(self, valslist):
+        for vals in valslist:
+            if vals.get("name", "New") == "New":
+                vals["name"] = self.env["ir.sequence"].next_by_code("workshop.job.sheet") or "JOB"
+        return super().create(valslist)
 
     # ========================
     # ACTIONS
@@ -168,6 +169,7 @@ class WorkshopJobSheet(models.Model):
 # ========================
 class JobChecklist(models.Model):
     _name = "job.checklist"
+    _description = "Job Checklist"
 
     job_id = fields.Many2one("workshop.job.sheet", ondelete="cascade")
     name = fields.Char(required=True)

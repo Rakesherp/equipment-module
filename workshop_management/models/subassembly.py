@@ -55,8 +55,7 @@ class AssetSubAssemblyHistory(models.Model):
 
     equipment_id = fields.Many2one(
             "fleet.vehicle",
-            required=True,
-            tracking=True
+            required=True
         )
 
     install_date = fields.Date()
