@@ -114,7 +114,7 @@
                     </div>
                     
                     <div class="alert alert-danger" role="alert" invisible="not has_certificate_issues">
-                        <i class="fa fa-exclamation-triangle"/> 
+                        <i class="fa fa-exclamation-triangle" title="Certification"/> 
                         <strong>Certificate Issues:</strong> 
                         <span invisible="expired_certificate_count == 0">
                             <field name="expired_certificate_count"/> expired

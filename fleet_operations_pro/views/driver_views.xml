@@ -214,13 +214,13 @@
                                 
                                 <div class="o_kanban_record_body">
                                     <div t-if="record.license_number.raw_value">
-                                        <i class="fa fa-id-card"/> <field name="license_number"/>
+                                        <i class="fa fa-id-card" title="License"/> <field name="license_number"/>
                                     </div>
                                     <div t-if="record.current_vehicle_id.raw_value">
-                                        <i class="fa fa-car"/> <field name="current_vehicle_id"/>
+                                        <i class="fa fa-car" title="Vehicle"/> <field name="current_vehicle_id"/>
                                     </div>
                                     <div t-if="record.phone.raw_value">
-                                        <i class="fa fa-phone"/> <field name="phone"/>
+                                        <i class="fa fa-phone" title="Phone"/> <field name="phone"/>
                                     </div>
                                     <div>
                                         <span class="badge" t-att-class="

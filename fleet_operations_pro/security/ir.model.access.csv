@@ -30,3 +30,4 @@ access_fleet_vehicle_manager,fleet.vehicle.manager,model_fleet_vehicle,fleet_ope
 access_fleet_driver_manager,fleet.driver.manager,model_fleet_driver,fleet_operations_pro.group_fleet_manager,1,1,1,1
 access_fleet_maintenance_manager,fleet.maintenance.manager,model_fleet_maintenance,fleet_operations_pro.group_fleet_manager,1,1,1,1
 access_fleet_insurance_all,fleet.insurance.all,model_fleet_insurance,base.group_user,1,1,1,1
+access_fleet_log_fuel_wizard_all,fleet.fuel.log.wizard,model_fleet_fuel_log_wizard,base.group_user,1,1,1,0
