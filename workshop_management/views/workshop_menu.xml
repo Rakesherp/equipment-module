@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- =========================
+         ROOT MENU
+    ========================== -->
+    <menuitem id="menu_workshop_root"
+              name="Workshop Management"
+              sequence="10"/>
+
+
+
+    <!-- =========================
+         WORKSHOP OPERATIONS
+    ========================== -->
+    <menuitem id="menu_workshop_operations_root"
+              name="Operations"
+              parent="menu_workshop_root"
+              sequence="20"/>
+
+    <menuitem id="menu_job_sheet"
+              name="Job Sheets"
+              parent="menu_workshop_operations_root"
+              action="action_job_sheet"
+              sequence="1"/>
+
+    <menuitem id="menu_workshop_diagnosis"
+              name="Diagnosis Orders"
+              parent="menu_workshop_operations_root"
+              action="action_workshop_diagnosis"
+              sequence="2"/>
+
+    <menuitem id="menu_work_order"
+              name="Work Orders"
+              parent="menu_workshop_operations_root"
+              action="action_work_order"
+              sequence="3"/>
+
+
+
+    <!-- =========================
+         SPARE PARTS
+    ========================== -->
+    <menuitem id="menu_spare_parts_root"
+              name="Spare Parts"
+              parent="menu_workshop_root"
+              sequence="30"/>
+
+    <menuitem id="menu_spare_demand"
+              name="Demand"
+              parent="menu_spare_parts_root"
+              action="action_spare_part_demand"
+              sequence="1"/>
+
+    <menuitem id="menu_spare_allocation"
+              name="Allocation"
+              parent="menu_spare_parts_root"
+              action="action_spare_part_allocation"
+              sequence="2"/>
+
+    <!-- =========================
+         MAINTENANCE
+    ========================== -->
+<!--    <menuitem id="menu_maintenance_root"-->
+<!--              name="Maintenance"-->
+<!--              parent="menu_workshop_root"-->
+<!--              sequence="40"/>-->
+
+<!--    <menuitem id="menu_maintenance_schedule"-->
+<!--              name="Maintenance Schedule"-->
+<!--              parent="menu_maintenance_root"-->
+<!--              action="action_maintenance_schedule"-->
+<!--              sequence="1"/>-->
+
+<!--    <menuitem id="menu_maintenance_checklist"-->
+<!--              name="Maintenance Checklist"-->
+<!--              parent="menu_maintenance_root"-->
+<!--              action="action_maintenance_checklist"-->
+<!--              sequence="2"/>-->
+
+    <!-- =========================
+         FUEL MANAGEMENT
+    ========================== -->
+<!--    <menuitem id="menu_fuel_root"-->
+<!--              name="Fuel"-->
+<!--              parent="menu_workshop_root"-->
+<!--              sequence="50"/>-->
+
+<!--    <menuitem id="menu_fuel_log"-->
+<!--              name="Fuel Logs"-->
+<!--              parent="menu_fuel_root"-->
+<!--              action="action_fuel_log"-->
+<!--              sequence="1"/>-->
+
+    <!-- =========================
+         LOG SHEET
+    ========================== -->
+<!--    <menuitem id="menu_logsheet_root"-->
+<!--              name="Log Sheet"-->
+<!--              parent="menu_workshop_root"-->
+<!--              sequence="60"/>-->
+
+<!--    <menuitem id="menu_equipment_log"-->
+<!--              name="Equipment Logs"-->
+<!--              parent="menu_logsheet_root"-->
+<!--              action="action_equipment_log_sheet"-->
+<!--              sequence="1"/>-->
+
+    <!-- =========================
+         Asset SubAssembly
+    ========================== -->
+    <menuitem id="menu_subassembly_root"
+              name="Asset Subassembly"
+              parent="menu_workshop_root"
+              sequence="70"/>
+
+    <menuitem id="menu_asset_subassembly"
+              name="Asset Subassembly"
+              parent="menu_subassembly_root"
+              action="subassembly_action"
+              sequence="1"/>
+
+    <menuitem id="menu_asset_subassembly_type"
+              name="Asset Subassembly Type"
+              parent="menu_subassembly_root"
+              action="action_subassembly_type"
+              sequence="2"/>
+
+    <!-- =========================
+         ASSET MANAGEMENT
+    ========================== -->
+    <menuitem id="menu_workshop_asset_root"
+              name="Configuration"
+              parent="menu_workshop_root"
+              sequence="100"/>
+
+<!--    <menuitem id="menu_equipment"-->
+<!--              name="Equipment"-->
+<!--              parent="menu_workshop_asset_root"-->
+<!--              action="action_equipment"-->
+<!--              sequence="1"/>-->
+
+    <menuitem id="menu_branch"
+              name="Workshops"
+              parent="menu_workshop_asset_root"
+              action="action_workshop_branch"
+              sequence="2"/>
+
+
+</odoo>

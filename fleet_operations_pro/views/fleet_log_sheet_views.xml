@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- =========================
+         LIST VIEW
+    ========================== -->
+    <record id="view_fleet_log_sheet_list" model="ir.ui.view">
+        <field name="name">fleet.log.sheet.list</field>
+        <field name="model">fleet.log.sheet</field>
+        <field name="arch" type="xml">
+
+            <list decoration-success="state == 'done'"
+                  decoration-warning="state == 'confirmed'">
+
+                <field name="date"/>
+                <field name="vehicle_id"/>
+                <field name="operator_id"/>
+                <field name="running_hours"/>
+                <field name="fuel_issued"/>
+                <field name="fuel_efficiency"/>
+                <field name="state"/>
+
+            </list>
+
+        </field>
+    </record>
+
+    <!-- =========================
+         FORM VIEW
+    ========================== -->
+    <record id="view_fleet_log_sheet_form" model="ir.ui.view">
+        <field name="name">fleet.log.sheet.form</field>
+        <field name="model">fleet.log.sheet</field>
+        <field name="arch" type="xml">
+
+            <form>
+
+                <!-- HEADER -->
+                <header>
+
+                    <button name="action_confirm"
+                            type="object"
+                            string="Confirm"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_done"
+                            type="object"
+                            string="Done"
+                            class="btn-success"
+                            invisible="state != 'confirmed'"/>
+
+                    <button name="action_reset"
+                            type="object"
+                            string="Reset"
+                            invisible="state == 'draft'"/>
+
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,confirmed,done"/>
+
+                </header>
+
+                <sheet>
+
+                    <!-- TITLE -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <!-- BASIC INFO -->
+                    <group>
+
+                        <group>
+                            <field name="date"/>
+                            <field name="vehicle_id"/>
+                            <field name="operator_id"/>
+                        </group>
+
+                        <group>
+                            <field name="driver_id"/>
+                            <field name="project_id"/>
+                        </group>
+
+                    </group>
+
+                    <!-- HOURS -->
+                    <group string="Working Hours">
+
+                        <group>
+                            <field name="start_hour"/>
+                            <field name="end_hour"/>
+                        </group>
+
+                        <group>
+                            <field name="running_hours" readonly="1"/>
+                            <field name="downtime_hours"/>
+                        </group>
+
+                    </group>
+
+                    <!-- FUEL -->
+                    <group string="Fuel Details">
+
+                        <group>
+                            <field name="fuel_issued"/>
+                        </group>
+
+                        <group>
+                            <field name="fuel_efficiency" readonly="1"/>
+                        </group>
+
+                    </group>
+
+                    <!-- PRODUCTIVITY -->
+                    <group string="Productivity">
+
+                        <field name="productivity"/>
+                        <field name="remarks"/>
+
+                    </group>
+
+                </sheet>
+
+            </form>
+
+        </field>
+    </record>
+
+    <!-- =========================
+         SEARCH VIEW
+    ========================== -->
+    <record id="view_fleet_log_sheet_search" model="ir.ui.view">
+        <field name="name">fleet.log.sheet.search</field>
+        <field name="model">fleet.log.sheet</field>
+        <field name="arch" type="xml">
+
+            <search>
+
+                <field name="vehicle_id"/>
+                <field name="operator_id"/>
+
+                <filter name="today"
+                        string="Today"
+                        domain="[('date','=',context_today())]"/>
+
+                <group string="Group By">
+
+                    <filter name="group_fleet"
+                            string="fleet"
+                            context="{'group_by':'vehicle_id'}"/>
+
+                    <filter name="group_operator"
+                            string="Operator"
+                            context="{'group_by':'operator_id'}"/>
+
+                </group>
+
+            </search>
+
+        </field>
+    </record>
+
+    <!-- =========================
+         ACTION
+    ========================== -->
+    <record id="action_fleet_log_sheet" model="ir.actions.act_window">
+        <field name="name">Log Sheet</field>
+        <field name="res_model">fleet.log.sheet</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'default_vehicle_id': active_id, 'search_default_vehicle_id': active_id}</field>
+        <field name="search_view_id" ref="view_fleet_log_sheet_search"/>
+    </record>
+
+</odoo>

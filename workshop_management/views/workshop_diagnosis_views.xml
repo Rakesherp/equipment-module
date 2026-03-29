@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- =========================
+         LIST VIEW
+    ========================== -->
+    <record id="view_workshop_diagnosis_list" model="ir.ui.view">
+        <field name="name">workshop.diagnosis.list</field>
+        <field name="model">workshop.diagnosis</field>
+        <field name="arch" type="xml">
+
+            <list decoration-success="state == 'approved'"
+                  decoration-warning="state == 'confirmed'"
+                  decoration-danger="state == 'rejected'">
+
+                <field name="name"/>
+                <field name="date"/>
+                <field name="vehicle_id"/>
+                <field name="technician_id"/>
+                <field name="priority"/>
+                <field name="total_parts"/>
+                <field name="state"/>
+
+            </list>
+
+        </field>
+    </record>
+
+    <!-- =========================
+         FORM VIEW
+    ========================== -->
+    <record id="view_workshop_diagnosis_form" model="ir.ui.view">
+        <field name="name">workshop.diagnosis.form</field>
+        <field name="model">workshop.diagnosis</field>
+        <field name="arch" type="xml">
+
+            <form>
+
+                <!-- HEADER -->
+                <header>
+
+                    <button name="action_confirm"
+                            type="object"
+                            string="Confirm"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_approve"
+                            type="object"
+                            string="Approve"
+                            class="btn-success"
+                            invisible="state != 'confirmed'"/>
+
+                    <button name="action_reject"
+                            type="object"
+                            string="Reject"
+                            class="btn-danger"
+                            invisible="state not in ('draft','confirmed')"/>
+
+                    <button name="action_create_spare_demand"
+                            type="object"
+                            string="Create Spare Demand"
+                            class="btn-secondary"
+                            invisible="state != 'approved'"/>
+
+                    <button name="action_reset"
+                            type="object"
+                            string="Reset"
+                            invisible="state == 'draft'"/>
+
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,confirmed,approved"/>
+
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+
+                        <button name="action_view_spare_demand"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-cogs">
+                            <field name="spare_demand_count"
+                                   widget="statinfo"
+                                   string="Spare Demand"/>
+                        </button>
+
+                    </div>
+
+                    <!-- TITLE -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <!-- BASIC INFO -->
+                    <group>
+
+                        <group>
+                            <field name="date"/>
+                            <field name="job_sheet_id"/>
+                            <field name="vehicle_id" readonly="1"/>
+                        </group>
+
+                        <group>
+                            <field name="technician_id"/>
+                            <field name="priority"/>
+                        </group>
+
+                    </group>
+
+                    <!-- ISSUE -->
+                    <group string="Issue Details">
+                        <field name="issue_description" readonly="1"/>
+                    </group>
+
+                    <!-- ROOT CAUSE -->
+                    <group string="Diagnosis">
+
+                        <group>
+                            <field name="root_cause"/>
+                        </group>
+
+                        <group>
+                            <field name="recommended_action"/>
+                        </group>
+
+                    </group>
+
+                    <!-- NOTEBOOK -->
+                    <notebook>
+
+                        <!-- PARTS -->
+                        <page string="Required Parts">
+
+                            <field name="line_ids"
+                                   readonly="state == 'approved'">
+
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="description"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id" readonly="1"/>
+                                </list>
+
+                            </field>
+
+                        </page>
+
+                        <!-- SUMMARY -->
+                        <page string="Summary">
+
+                            <group>
+                                <field name="total_parts" readonly="1"/>
+                            </group>
+
+                        </page>
+
+                    </notebook>
+
+                </sheet>
+
+            </form>
+
+        </field>
+    </record>
+
+    <!-- =========================
+         SEARCH VIEW
+    ========================== -->
+    <record id="view_workshop_diagnosis_search" model="ir.ui.view">
+        <field name="name">workshop.diagnosis.search</field>
+        <field name="model">workshop.diagnosis</field>
+        <field name="arch" type="xml">
+
+            <search>
+
+                <field name="vehicle_id"/>
+                <field name="technician_id"/>
+                <field name="priority"/>
+
+                <!-- Filters -->
+                <filter name="draft"
+                        string="Draft"
+                        domain="[('state','=','draft')]"/>
+
+                <filter name="confirmed"
+                        string="Confirmed"
+                        domain="[('state','=','confirmed')]"/>
+
+                <filter name="approved"
+                        string="Approved"
+                        domain="[('state','=','approved')]"/>
+
+                <!-- Group By -->
+                <group string="Group By">
+
+                    <filter name="group_equipment"
+                            string="Equipment"
+                            context="{'group_by':'vehicle_id'}"/>
+
+                    <filter name="group_priority"
+                            string="Priority"
+                            context="{'group_by':'priority'}"/>
+
+                </group>
+
+            </search>
+
+        </field>
+    </record>
+
+    <!-- =========================
+         ACTION
+    ========================== -->
+    <record id="action_workshop_diagnosis" model="ir.actions.act_window">
+        <field name="name">Diagnosis</field>
+        <field name="res_model">workshop.diagnosis</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_workshop_diagnosis_search"/>
+    </record>
+
+</odoo>

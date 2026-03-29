@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- =========================
+         LIST VIEW
+    ========================== -->
+    <record id="view_spare_part_allocation_list" model="ir.ui.view">
+        <field name="name">spare.part.allocation.list</field>
+        <field name="model">spare.part.allocation</field>
+        <field name="arch" type="xml">
+
+            <list decoration-success="state == 'issued'"
+                  decoration-warning="state == 'allocated'"
+                  decoration-danger="state == 'cancel'">
+
+                <field name="name"/>
+                <field name="date"/>
+                <field name="demand_id"/>
+                <field name="warehouse_id"/>
+                <field name="total_qty"/>
+                <field name="state"/>
+
+            </list>
+
+        </field>
+    </record>
+
+    <!-- =========================
+         FORM VIEW
+    ========================== -->
+    <record id="view_spare_part_allocation_form" model="ir.ui.view">
+        <field name="name">spare.part.allocation.form</field>
+        <field name="model">spare.part.allocation</field>
+        <field name="arch" type="xml">
+
+            <form>
+
+                <!-- HEADER -->
+                <header>
+
+                    <button name="action_allocate"
+                            type="object"
+                            string="Allocate"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_issue"
+                            type="object"
+                            string="Issue"
+                            class="btn-success"
+                            invisible="state != 'allocated'"/>
+
+                    <button name="action_cancel"
+                            type="object"
+                            string="Cancel"
+                            class="btn-danger"
+                            invisible="state == 'issued'"/>
+                    <button name="action_create_work_order"
+                        type="object"
+                        string="Create Work Order"
+                        class="btn-primary"
+                        invisible="state != 'issued'"/>
+
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,allocated,issued"/>
+
+                </header>
+
+                <sheet>
+
+                    <!-- TITLE -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <!-- BASIC INFO -->
+                    <group>
+
+                        <group>
+                            <field name="date"/>
+                            <field name="demand_id"/>
+                            <field name="warehouse_id"/>
+                        </group>
+
+                        <group>
+                            <field name="vehicle_id" readonly="1"/>
+                            <field name="project_id" readonly="1"/>
+                            <field name="workshop_id" readonly="1"/>
+                        </group>
+
+                    </group>
+
+                    <!-- LINES -->
+                    <notebook>
+
+                        <page string="Allocated Parts">
+
+                            <field name="line_ids"
+                                   readonly="state == 'issued'">
+
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id" readonly="1"/>
+                                </list>
+
+                            </field>
+
+                        </page>
+
+                        <!-- SUMMARY -->
+                        <page string="Summary">
+
+                            <group>
+                                <field name="total_qty" readonly="1"/>
+                            </group>
+
+                        </page>
+
+                    </notebook>
+
+                </sheet>
+
+            </form>
+
+        </field>
+    </record>
+
+    <!-- =========================
+         SEARCH VIEW
+    ========================== -->
+    <record id="view_spare_part_allocation_search" model="ir.ui.view">
+        <field name="name">spare.part.allocation.search</field>
+        <field name="model">spare.part.allocation</field>
+        <field name="arch" type="xml">
+
+            <search>
+
+                <field name="demand_id"/>
+                <field name="warehouse_id"/>
+
+                <filter name="draft"
+                        string="Draft"
+                        domain="[('state','=','draft')]"/>
+
+                <filter name="allocated"
+                        string="Allocated"
+                        domain="[('state','=','allocated')]"/>
+
+                <filter name="issued"
+                        string="Issued"
+                        domain="[('state','=','issued')]"/>
+
+                <group string="Group By">
+
+                    <filter name="group_warehouse"
+                            string="Warehouse"
+                            context="{'group_by':'warehouse_id'}"/>
+
+                    <filter name="group_demand"
+                            string="Demand"
+                            context="{'group_by':'demand_id'}"/>
+
+                </group>
+
+            </search>
+
+        </field>
+    </record>
+
+    <!-- =========================
+         ACTION
+    ========================== -->
+    <record id="action_spare_part_allocation" model="ir.actions.act_window">
+        <field name="name">Spare Part Allocation</field>
+        <field name="res_model">spare.part.allocation</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_spare_part_allocation_search"/>
+    </record>
+
+</odoo>

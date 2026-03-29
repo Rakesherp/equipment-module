@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_workshop_branch_list" model="ir.ui.view">
+        <field name="name">workshop.branch.list</field>
+        <field name="model">workshop.branch</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="location"/>
+                <field name="manager_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_workshop_branch_form" model="ir.ui.view">
+        <field name="name">workshop.branch.form</field>
+        <field name="model">workshop.branch</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="location"/>
+                        <field name="manager_id"/>
+                        <field name="warehouse_id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_workshop_branch" model="ir.actions.act_window">
+        <field name="name">Workshop Branch</field>
+        <field name="res_model">workshop.branch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

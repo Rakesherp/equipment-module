@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<record id="asset_movement_form_view"
+        model="ir.ui.view">
+
+    <field name="name">asset.movement.form</field>
+    <field name="model">asset.movement</field>
+
+    <field name="arch" type="xml">
+
+        <form>
+
+            <sheet>
+
+                <group>
+
+                    <field name="equipment_id"/>
+                    <field name="movement_date"/>
+
+                </group>
+
+                <group>
+
+                    <field name="from_location"/>
+                    <field name="to_location"/>
+
+                </group>
+
+                <group>
+
+                    <field name="project_id"/>
+                    <field name="workshop_id"/>
+                    <field name="status_id"/>
+
+                </group>
+
+                <group>
+
+                    <field name="work_order_id"/>
+
+                </group>
+
+                <group>
+
+                    <field name="remarks"/>
+
+                </group>
+
+            </sheet>
+
+        </form>
+
+    </field>
+
+</record>
+
+
+<record id="asset_movement_tree_view"
+        model="ir.ui.view">
+
+    <field name="name">asset.movement.tree</field>
+    <field name="model">asset.movement</field>
+
+    <field name="arch" type="xml">
+
+        <list>
+
+            <field name="equipment_id"/>
+            <field name="movement_date"/>
+            <field name="from_location"/>
+            <field name="to_location"/>
+            <field name="status_id"/>
+
+        </list>
+
+    </field>
+
+</record>
+
+    <record id="asset_movement_action"
+        model="ir.actions.act_window">
+
+    <field name="name">Asset Movements</field>
+    <field name="res_model">asset.movement</field>
+    <field name="view_mode">tree,form</field>
+
+</record>
+
+</odoo>

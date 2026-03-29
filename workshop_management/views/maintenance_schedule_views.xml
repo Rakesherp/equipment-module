@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- LIST VIEW -->
+    <record id="view_maintenance_schedule_list" model="ir.ui.view">
+        <field name="name">maintenance.schedule.list</field>
+        <field name="model">maintenance.schedule</field>
+        <field name="arch" type="xml">
+
+            <list decoration-success="state == 'done'"
+                  decoration-warning="state == 'in_progress'"
+                  decoration-danger="state == 'cancel'">
+
+                <field name="name"/>
+                <field name="equipment_id"/>
+                <field name="maintenance_type"/>
+                <field name="next_service_date"/>
+                <field name="state"/>
+
+            </list>
+
+        </field>
+    </record>
+
+    <!-- FORM VIEW -->
+    <record id="view_maintenance_schedule_form" model="ir.ui.view">
+        <field name="name">maintenance.schedule.form</field>
+        <field name="model">maintenance.schedule</field>
+        <field name="arch" type="xml">
+
+            <form>
+
+                <!-- HEADER -->
+                <header>
+                    <button name="action_schedule"
+                            type="object"
+                            string="Schedule"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_start"
+                            type="object"
+                            string="Start"
+                            invisible="state != 'scheduled'"/>
+
+                    <button name="action_done"
+                            type="object"
+                            string="Done"
+                            invisible="state != 'in_progress'"/>
+
+                    <button name="action_cancel"
+                            type="object"
+                            string="Cancel"
+                            invisible="state == 'done'"/>
+
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,scheduled,in_progress,done"/>
+                </header>
+
+                <sheet>
+
+                    <!-- SMART BUTTON -->
+                    <div class="oe_button_box" name="button_box">
+
+                        <button name="action_view_jobs"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-tasks">
+                            <field name="job_sheet_ids"
+                                   widget="statinfo"
+                                   string="Jobs"/>
+                        </button>
+
+                    </div>
+
+                    <!-- TITLE -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <!-- BASIC INFO -->
+                    <group>
+                        <group>
+                            <field name="equipment_id"/>
+                            <field name="maintenance_type"/>
+                        </group>
+
+                        <group>
+                            <field name="project_id" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- SCHEDULING -->
+                    <group string="Schedule">
+                        <group>
+                            <field name="interval_days"/>
+                            <field name="last_service_date"/>
+                        </group>
+
+                        <group>
+                            <field name="next_service_date" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- NOTEBOOK -->
+                    <notebook>
+
+                        <!-- CHECKLIST -->
+                        <page string="Checklist">
+                            <field name="checklist_ids">
+
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="parameter"/>
+                                    <field name="expected_value"/>
+                                    <field name="actual_value"/>
+                                    <field name="status"/>
+                                </list>
+
+                            </field>
+                        </page>
+
+
+                    </notebook>
+
+                </sheet>
+
+            </form>
+
+        </field>
+    </record>
+
+    <!-- SEARCH -->
+    <record id="view_maintenance_schedule_search" model="ir.ui.view">
+    <field name="name">maintenance.schedule.search</field>
+    <field name="model">maintenance.schedule</field>
+    <field name="arch" type="xml">
+
+        <search>
+
+            <!-- Filters -->
+            <field name="equipment_id"/>
+            <field name="maintenance_type"/>
+
+            <filter name="filter_today"
+                    string="Due Today"
+                    domain="[('next_service_date','=',context_today())]"/>
+
+            <filter name="filter_overdue"
+                    string="Overdue"
+                    domain="[('next_service_date','&lt;',context_today()),('state','!=','done')]"/>
+
+            <!-- Group By -->
+            <group expand="0" string="Group By">
+
+                <filter name="group_equipment"
+                        string="Equipment"
+                        context="{'group_by':'equipment_id'}"/>
+
+                <filter name="group_type"
+                        string="Type"
+                        context="{'group_by':'maintenance_type'}"/>
+
+            </group>
+
+        </search>
+
+    </field>
+</record>
+
+    <record id="action_maintenance_schedule" model="ir.actions.act_window">
+        <field name="name">Maintenance Schedule</field>
+        <field name="res_model">maintenance.schedule</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_maintenance_schedule_search"/>
+    </record>
+
+</odoo>

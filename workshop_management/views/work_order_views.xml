@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- LIST VIEW -->
+    <record id="view_work_order_list" model="ir.ui.view">
+        <field name="name">work.order.list</field>
+        <field name="model">workshop.work.order</field>
+        <field name="arch" type="xml">
+
+            <list decoration-success="state == 'done'"
+                  decoration-warning="state == 'in_progress'"
+                  decoration-danger="state == 'cancel'">
+
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="technician_id"/>
+                <field name="state"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="total_material_cost"/>
+
+            </list>
+
+        </field>
+    </record>
+
+    <!-- FORM VIEW -->
+    <record id="view_work_order_form" model="ir.ui.view">
+        <field name="name">work.order.form</field>
+        <field name="model">workshop.work.order</field>
+        <field name="arch" type="xml">
+
+            <form>
+
+                <!-- HEADER -->
+                <header>
+
+                    <button name="action_start"
+                            type="object"
+                            string="Start"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_complete"
+                            type="object"
+                            string="Complete"
+                            class="btn-success"
+                            invisible="state != 'in_progress'"/>
+
+                    <button name="action_cancel"
+                            type="object"
+                            string="Cancel"
+                            class="btn-danger"
+                            invisible="state == 'done'"/>
+
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,in_progress,done"/>
+
+                </header>
+
+                <sheet>
+
+                    <!-- TITLE -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <!-- BASIC INFO -->
+                    <group>
+
+                        <group>
+                            <field name="job_sheet_id"/>
+                            <field name="vehicle_id"/>
+                            <field name="project_id" readonly="1"/>
+                        </group>
+
+                        <group>
+                            <field name="technician_id"/>
+                            <field name="workshop_id"/>
+                        </group>
+
+                    </group>
+
+                    <!-- DATES -->
+                    <group string="Timeline">
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                    </group>
+
+                    <!-- NOTEBOOK -->
+                    <notebook>
+
+                        <!-- MATERIAL TAB -->
+                        <page string="Materials">
+
+                            <field name="line_ids"
+                                   readonly="state == 'done'">
+
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="description"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id" readonly="1"/>
+                                    <field name="price_unit"/>
+                                    <field name="subtotal" readonly="1"/>
+                                </list>
+
+                            </field>
+
+                        </page>
+
+                        <!-- COST SUMMARY -->
+                        <page string="Cost Summary">
+
+                            <group>
+
+                                <field name="total_qty" readonly="1"/>
+
+                                <field name="total_material_cost"
+                                       readonly="1"
+                                       widget="monetary"/>
+
+                            </group>
+
+                        </page>
+
+                        <!-- EXTRA INFO -->
+                        <page string="Additional Info">
+
+                            <group>
+                                <field name="picking_id" readonly="1"/>
+                            </group>
+
+                        </page>
+
+                    </notebook>
+
+                </sheet>
+
+            </form>
+
+        </field>
+    </record>
+
+    <!-- ACTION -->
+    <record id="action_work_order" model="ir.actions.act_window">
+        <field name="name">Work Orders</field>
+        <field name="res_model">workshop.work.order</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>
+<!--<odoo>-->
+
+<!--    <record id="view_work_order_list" model="ir.ui.view">-->
+<!--        <field name="name">work.order.list</field>-->
+<!--        <field name="model">workshop.work.order</field>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <list>-->
+<!--                <field name="name"/>-->
+<!--                <field name="vehicle_id"/>-->
+<!--                <field name="state"/>-->
+<!--            </list>-->
+<!--        </field>-->
+<!--    </record>-->
+
+<!--    <record id="view_work_order_form" model="ir.ui.view">-->
+<!--        <field name="name">work.order.form</field>-->
+<!--        <field name="model">workshop.work.order</field>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <form>-->
+
+<!--                <header>-->
+<!--                    <button name="action_start"-->
+<!--                            type="object"-->
+<!--                            string="Start"-->
+<!--                            states="draft"/>-->
+
+<!--                    <button name="action_complete"-->
+<!--                            type="object"-->
+<!--                            string="Complete"-->
+<!--                            states="in_progress"/>-->
+
+<!--                    <field name="state" widget="statusbar"/>-->
+<!--                </header>-->
+
+<!--                <sheet>-->
+
+<!--                    <group>-->
+<!--                        <field name="name"/>-->
+<!--                        <field name="vehicle_id"/>-->
+<!--                        <field name="job_sheet_id"/>-->
+<!--                    </group>-->
+
+<!--                    <notebook>-->
+<!--                        <page string="Materials">-->
+
+<!--                            <field name="line_ids">-->
+<!--                                <list editable="bottom">-->
+<!--                                    <field name="product_id"/>-->
+<!--                                    <field name="qty"/>-->
+<!--                                </list>-->
+<!--                            </field>-->
+
+<!--                        </page>-->
+<!--                    </notebook>-->
+
+<!--                </sheet>-->
+
+<!--            </form>-->
+<!--        </field>-->
+<!--    </record>-->
+
+<!--    <record id="action_work_order" model="ir.actions.act_window">-->
+<!--        <field name="name">Work Orders</field>-->
+<!--        <field name="res_model">workshop.work.order</field>-->
+<!--        <field name="view_mode">list,form</field>-->
+<!--    </record>-->
+
+<!--</odoo>-->

@@ -1,0 +1,16 @@
+<odoo>
+
+    <!-- Workshop User -->
+    <record id="group_workshop_user" model="res.groups">
+        <field name="name">Workshop User</field>
+        <field name="category_id" ref="base.module_category_services"/>
+    </record>
+
+    <!-- Workshop Manager -->
+    <record id="group_workshop_manager" model="res.groups">
+        <field name="name">Workshop Manager</field>
+        <field name="category_id" ref="base.module_category_services"/>
+        <field name="implied_ids" eval="[(4, ref('group_workshop_user'))]"/>
+    </record>
+
+</odoo>

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- LIST VIEW -->
+    <record id="view_job_sheet_list" model="ir.ui.view">
+        <field name="name">job.sheet.list</field>
+        <field name="model">workshop.job.sheet</field>
+        <field name="arch" type="xml">
+
+            <list>
+                <field name="name"/>
+                <field name="workshop_id"/>
+                <field name="vehicle_id"/>
+                <field name="technician_id"/>
+                <field name="state"/>
+            </list>
+
+        </field>
+    </record>
+
+    <!-- FORM VIEW -->
+    <record id="view_job_sheet_form" model="ir.ui.view">
+        <field name="name">job.sheet.form</field>
+        <field name="model">workshop.job.sheet</field>
+        <field name="arch" type="xml">
+
+            <form>
+
+                <!-- HEADER -->
+                <header>
+
+                    <button name="action_create_diagnosis"
+                            type="object"
+                            string="Create Diagnosis"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_done"
+                            type="object"
+                            string="Done"
+                            invisible="state == 'done'"/>
+
+                    <field name="state" widget="statusbar"/>
+
+                </header>
+
+                <sheet>
+
+                    <!-- SMART BUTTONS -->
+                    <div class="oe_button_box" name="button_box">
+
+                        <button name="action_view_diagnosis"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-tasks">
+                            <field name="diagnosis_count" widget="statinfo"/>
+                        </button>
+
+                        <button name="action_view_workorder"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-cogs">
+                            <field name="workorder_count" widget="statinfo"/>
+                        </button>
+
+                    </div>
+
+                    <!-- BASIC -->
+                    <group>
+
+                        <group>
+                            <field name="name"/>
+                            <field name="vehicle_id"/>
+                            <field name="technician_id"/>
+                        </group>
+
+                        <group>
+                            <field name="date" />
+                            <field name="project_id"/>
+                            <field name="workshop_id"/>
+                        </group>
+
+                    </group>
+
+                    <!-- NOTEBOOK -->
+                    <notebook>
+
+                        <!-- EQUIPMENT -->
+                        <page string="Equipment Details">
+
+                            <group>
+                                <field name="asset_type"/>
+                                <!--<field name="current_location"/>-->
+                                <field name="last_odometer"/>
+                                <field name="current_odometer"/>
+                            </group>
+
+                        </page>
+
+                        <!-- COMPLAINT -->
+                        <page string="Job Complaint">
+                            <field name="complaint"/>
+                        </page>
+
+                        <!-- CHECKLIST -->
+                        <page string="Checklist">
+
+                            <field name="checklist_ids">
+
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="status"/>
+                                </list>
+
+                            </field>
+
+                        </page>
+                        <!--Images-->
+                        <page string="Images">
+                            <field name="attachment_ids"
+                                   widget="many2many_binary"/>
+                        </page>
+
+                    </notebook>
+
+                </sheet>
+
+            </form>
+
+        </field>
+    </record>
+
+    <!-- ACTION -->
+    <record id="action_job_sheet" model="ir.actions.act_window">
+        <field name="name">Job Sheets</field>
+        <field name="res_model">workshop.job.sheet</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

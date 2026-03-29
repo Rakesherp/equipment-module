@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        
+        <!-- Sequence for Cost Records -->
+        <record id="seq_fleet_cost_record" model="ir.sequence">
+            <field name="name">Fleet Cost Record</field>
+            <field name="code">fleet.cost.record</field>
+            <field name="prefix">FC</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        
+        <!-- Sequence for Rental Contracts -->
+        <record id="seq_fleet_rental_contract" model="ir.sequence">
+            <field name="name">Fleet Rental Contract</field>
+            <field name="code">fleet.rental.contract</field>
+            <field name="prefix">RC</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Sequence for Driver Violations -->
+        <record id="seq_fleet_driver_violation" model="ir.sequence">
+            <field name="name">Fleet Driver Violation</field>
+            <field name="code">fleet.driver.violation</field>
+            <field name="prefix">VIO</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Sequence for Driver Training -->
+        <record id="seq_fleet_driver_training" model="ir.sequence">
+            <field name="name">Fleet Driver Training</field>
+            <field name="code">fleet.driver.training</field>
+            <field name="prefix">TRN</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+            </record>
+
+            <!-- Sequence for Insurance Policies -->
+            <record id="seq_fleet_insurance" model="ir.sequence">
+                <field name="name">Fleet Insurance Policy</field>
+                <field name="code">fleet.insurance</field>
+                <field name="prefix">INS</field>
+                <field name="padding">5</field>
+                <field name="company_id" eval="False"/>
+            </record>
+
+        </data>
+    </odoo>
+

@@ -1,0 +1,22 @@
+<odoo>
+    <record id="seq_job_sheet" model="ir.sequence">
+        <field name="name">Job Sheet</field>
+        <field name="code">workshop.job.sheet</field>
+        <field name="prefix">JS/</field>
+        <field name="padding">5</field>
+    </record>
+
+    <record id="seq_diagnosis" model="ir.sequence">
+        <field name="name">Diagnosis</field>
+        <field name="code">workshop.diagnosis</field>
+        <field name="prefix">DG/</field>
+        <field name="padding">5</field>
+    </record>
+
+    <record id="seq_work_order" model="ir.sequence">
+        <field name="name">Work Order</field>
+        <field name="code">workshop.work.order</field>
+        <field name="prefix">WO/</field>
+        <field name="padding">5</field>
+    </record>
+</odoo>

@@ -1,0 +1,15 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_workshop_branch,workshop.branch,model_workshop_branch,base.group_user,1,1,1,1
+access_job_sheet,job.sheet,model_workshop_job_sheet,base.group_user,1,1,1,1
+access_job_checklist,job.checklist,model_job_checklist,base.group_user,1,1,1,1
+access_diagnosis,workshop.diagnosis,model_workshop_diagnosis,base.group_user,1,1,1,1
+access_diagnosis_line,workshop.diagnosis.line,model_workshop_diagnosis_line,base.group_user,1,1,1,1
+access_work_order,work.order,model_workshop_work_order,base.group_user,1,1,1,1
+access_work_order_line,work.order.line,model_workshop_work_order_line,base.group_user,1,1,1,1
+access_spare_demand,spare.demand,model_spare_part_demand,base.group_user,1,1,1,1
+access_spare_demand_line,spare.part.demand.line,model_spare_part_demand_line,base.group_user,1,1,1,1
+access_spare_part_allocation,spare.part.allocation,model_spare_part_allocation,base.group_user,1,1,1,1
+access_spare_part_allocation_line,spare.part.allocation.line,model_spare_part_allocation_line,base.group_user,1,1,1,1
+access_asset_subassembly_type,asset.subassembly.type,model_asset_subassembly_type,base.group_user,1,1,1,1
+access_subassembly,asset.subassembly,model_asset_subassembly,base.group_user,1,1,1,1
+access_subassembly_history,asset.subassembly.history,model_asset_subassembly_history,base.group_user,1,1,1,1

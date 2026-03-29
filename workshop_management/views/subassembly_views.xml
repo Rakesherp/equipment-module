@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =========================
+         Asset SubAssembly Type
+    ========================== -->
+    <record id="subassembly_type_form_view" model="ir.ui.view">
+        <field name="name">asset.subassembly.type.form</field>
+        <field name="model">asset.subassembly.type</field>
+            <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <!-- =========================
+         Asset SubAssembly Type Tree
+    ========================== -->
+    <record id="subassembly_type_tree_view" model="ir.ui.view">
+        <field name="name">asset.subassembly.type.tree</field>
+        <field name="model">asset.subassembly.type</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- =========================
+         Asset SubAssembly Type Action
+    ========================== -->
+    <record id="action_subassembly_type" model="ir.actions.act_window">
+        <field name="name">Subassembly Type</field>
+        <field name="res_model">asset.subassembly.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- =========================
+         Asset SubAssembly Form
+    ========================== -->
+    <record id="subassembly_form_view" model="ir.ui.view">
+        <field name="name">asset.subassembly.form</field>
+        <field name="model">asset.subassembly</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="type_id"/>
+                        <field name="serial_number"/>
+                        <field name="manufacturer"/>
+                        <field name="purchase_date"/>
+                    </group>
+
+                    <group>
+                        <field name="current_equipment_id"/>
+                        <field name="install_date"/>
+                        <field name="status"/>
+                        <field name="running_hours"/>
+                    </group>
+
+                    <notebook>
+                        <page string="History">
+                            <field name="history_ids">
+                                <list editable="bottom">
+                                    <field name="equipment_id"/>
+                                    <field name="install_date"/>
+                                    <field name="removal_date"/>
+                                    <field name="start_hour"/>
+                                    <field name="end_hour"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+<!-- =========================
+         Asset SubAssembly Tree
+    ========================== -->
+    <record id="subassembly_tree_view" model="ir.ui.view">
+        <field name="name">asset.subassembly.tree</field>
+        <field name="model">asset.subassembly</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="type_id"/>
+                <field name="serial_number"/>
+                <field name="current_equipment_id"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+
+
+<!-- =========================
+         Asset SubAssembly Action
+    ========================== -->
+    <record id="subassembly_action" model="ir.actions.act_window">
+        <field name="name">Sub Assemblies</field>
+        <field name="res_model">asset.subassembly</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>
