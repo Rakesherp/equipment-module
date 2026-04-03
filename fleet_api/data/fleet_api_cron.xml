@@ -1,0 +1,13 @@
+<odoo>
+    <data noupdate="1">
+        <record id="ir_cron_fetch_unit_report" model="ir.cron">
+            <field name="name">Fleet API: Fetch Unit Report</field>
+            <field name="model_id" ref="model_fleet_api_service"/>
+            <field name="state">code</field>
+            <field name="code">model.fetch_unit_report()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="active">False</field>
+        </record>
+    </data>
+</odoo>
