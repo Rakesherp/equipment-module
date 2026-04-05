@@ -35,7 +35,7 @@ This module is standalone and does not depend on Odoo's base fleet module.
         'mail',
         'web',
         'project',
-        'hr'
+        'hr', 'core_upgrade'
     ],
     'data': [
         'security/fleet_security.xml',

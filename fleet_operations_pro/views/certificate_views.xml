@@ -72,7 +72,7 @@
                 <field name="state"/>
                 <field name="days_until_expiry"/>
                 <templates>
-                    <t t-name="kanban-box">
+                    <t t-name="card">
                         <div class="oe_kanban_global_click">
                             <div class="o_kanban_record_top mb4">
                                 <div class="o_kanban_record_headings">
@@ -80,7 +80,7 @@
                                         <field name="certificate_type_id"/>
                                     </strong>
                                     <div class="o_kanban_record_subtitle">
-                                        <i class="fa fa-car"/> <field name="vehicle_id"/>
+                                        <i class="fa fa-car" title="Vehicle"/> <field name="vehicle_id"/>
                                     </div>
                                 </div>
                                 <div class="o_dropdown_kanban dropdown">
@@ -123,12 +123,12 @@
                                 <div class="oe_kanban_bottom_left">
                                     <t t-if="record.days_until_expiry.raw_value &gt; 0">
                                         <span class="badge badge-pill" t-att-class="record.state.raw_value == 'expiring_soon' ? 'badge-warning' : 'badge-success'">
-                                            <i class="fa fa-clock-o"/> <field name="days_until_expiry"/> days
+                                            <i class="fa fa-clock-o" title="Days Expiry"/> <field name="days_until_expiry"/> days
                                         </span>
                                     </t>
                                     <t t-if="record.days_until_expiry.raw_value &lt;= 0">
                                         <span class="badge badge-pill badge-danger">
-                                            <i class="fa fa-exclamation-triangle"/> Expired
+                                            <i class="fa fa-exclamation-triangle" title="Expired"/> Expired
                                         </span>
                                     </t>
                                 </div>

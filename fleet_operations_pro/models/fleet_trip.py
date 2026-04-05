@@ -159,7 +159,7 @@ class FleetTrip(models.Model):
     )
     
     attachment_count = fields.Integer(
-        string='Attachments',
+        string='Attachments.',
         compute='_compute_attachment_count',
         store=False,
         help='Number of attachments'

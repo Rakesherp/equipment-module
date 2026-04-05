@@ -58,7 +58,7 @@
                     <field name="active" invisible="1"/>
                     
                     <div class="alert alert-danger" role="alert" invisible="is_overdue == False">
-                        <i class="fa fa-exclamation-triangle"/> <strong>Maintenance Overdue!</strong>
+                        <i class="fa fa-exclamation-triangle" title="Overdue"/> <strong>Maintenance Overdue!</strong>
                     </div>
                     
                     <div class="oe_title">

@@ -110,13 +110,14 @@ class WorkshopDiagnosis(models.Model):
     # =========================
     # SEQUENCE
     # =========================
-    @api.model
-    def create(self, vals):
-        if vals.get("name", "New") == "New":
-            vals["name"] = self.env["ir.sequence"].next_by_code(
-                "workshop.diagnosis"
-            ) or "DIA"
-        return super().create(vals)
+    @api.model_create_multi
+    def create(self, valslist):
+        for vals in valslist:
+            if vals.get("name", "New") == "New":
+                vals["name"] = self.env["ir.sequence"].next_by_code(
+                    "workshop.diagnosis"
+                ) or "DIA"
+        return super().create(valslist)
 
     # =========================
     # COMPUTE

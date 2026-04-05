@@ -167,16 +167,16 @@
                             
                             <div class="o_kanban_record_body">
                                 <div>
-                                    <i class="fa fa-calendar"/> <field name="date"/>
+                                    <i class="fa fa-calendar" title="Date"/> <field name="date"/>
                                 </div>
                                 <div>
-                                    <i class="fa fa-money"/> <field name="cost" widget="monetary"/>
+                                    <i class="fa fa-money" title="Cost"/> <field name="cost" widget="monetary"/>
                                 </div>
                                 <div>
-                                    <i class="fa fa-tachometer"/> <field name="odometer"/> km
+                                    <i class="fa fa-tachometer" title="Odometer"/> <field name="odometer"/> km
                                 </div>
                                 <div t-if="record.service_provider.raw_value">
-                                    <i class="fa fa-wrench"/> <field name="service_provider"/>
+                                    <i class="fa fa-wrench" title="Provider"/> <field name="service_provider"/>
                                 </div>
                             </div>
                         </div>
