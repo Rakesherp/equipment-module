@@ -36,8 +36,29 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <menuitem id="menu_api_root" name="API Logs" parent="fleet_operations_pro.menu_fleet_root" sequence="999"/>
-    <menuitem id="menu_api_log" name="Logs" parent="menu_api_root" action="action_api_log"/>
 
+    <record id="view_api_service_tree" model="ir.ui.view">
+        <field name="name">api.service.tree</field>
+        <field name="model">fleet.api.service</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false">
+                <field name="name"/>
+                <field name="record_count"/>
+                <field name="last_sync_datetime"/>
+                <field name="next_sync_datetime"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_api_service" model="ir.actions.act_window">
+        <field name="name">API Service</field>
+        <field name="res_model">fleet.api.service</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem id="menu_api_root" name="API Logs" parent="fleet_operations_pro.menu_fleet_root" sequence="999"/>
+    <menuitem id="menu_api_log" name="Logs" parent="menu_api_root" action="action_api_log" sequence="1"/>
+    <menuitem id="menu_api_service" name="API Service" parent="menu_api_root" action="action_api_service" sequence="9"/>
     
 </odoo>

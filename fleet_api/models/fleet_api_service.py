@@ -1,6 +1,6 @@
 import requests
 import json
-from odoo import models, api
+from odoo import models, api, fields
 import logging
 from datetime import datetime, time
 import pytz
@@ -10,6 +10,14 @@ _logger = logging.getLogger(__name__)
 class FlletAPIService(models.Model):
     _name = 'fleet.api.service'
     _description = 'Fleet API Service'
+    _order = 'id desc'
+
+    name = fields.Char()
+    last_sync_datetime = fields.Datetime(string="Last Synced")
+    next_sync_datetime = fields.Datetime(string="Next Sync")
+    record_count = fields.Integer()
+    status = fields.Selection([('failed','Failed'),('success','Success')])
+
 
     @api.model
     def fetch_unit_report(self):
@@ -35,7 +43,7 @@ class FlletAPIService(models.Model):
 
         from_time = int(from_dt.timestamp())
         to_time = int(to_dt.timestamp())
-        print(from_time, to_time)
+        _logger.info('Request Call Initiated')
         payload = {
             "from_time": from_time,
             "to_time": to_time
@@ -44,12 +52,13 @@ class FlletAPIService(models.Model):
         status = 'failed'
         response_text = ''
         status_code = 0
+        record_count = 0
 
         try:
             response = requests.get(url, headers=headers, json=payload, timeout=30)
             status_code = response.status_code
             data = response.json()
-            print(data)
+            _logger.info('Response Data : %s',data)
             response_text = response.text
 
             if status_code == 200:
@@ -60,9 +69,10 @@ class FlletAPIService(models.Model):
 
         except Exception as e:
             response_text = str(e)
+            _logger.info('Failed Reason : %s',e)
             status = 'failed'
 
-        print('Resonse text',response_text)
+        _logger.info('Resonse text : %s',response_text)
         # Log entry
         self.env['fleet.api.log'].create({
             'request_url': url,
@@ -71,5 +81,7 @@ class FlletAPIService(models.Model):
             'status_code': status_code,
             'state': status
         })
+        self.create([{'name':'API Call Details','status':status, 'record_count':record_count,
+            'last_sync_datetime': datetime.now(), 'next_sync_datetime':datetime.now()}])
 
         return True
