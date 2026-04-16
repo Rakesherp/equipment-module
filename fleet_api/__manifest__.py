@@ -9,6 +9,7 @@
         'security/ir.model.access.csv',
         'views/api_log_views.xml',
         'data/fleet_api_cron.xml',
+        'data/api_credentials.xml',
     ],
     'license': 'LGPL-3',
     'installable': True,

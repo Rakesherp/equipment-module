@@ -36,6 +36,8 @@ class FleetVehicle(models.Model):
         help='Vehicle Identification Number or Chassis Number'
     )
     
+    grouping_sensor = fields.Char(string="Grouping")
+
     # Vehicle Details
     category_id = fields.Many2one(
         'fleet.vehicle.category',

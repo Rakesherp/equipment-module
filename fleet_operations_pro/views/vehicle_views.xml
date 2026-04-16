@@ -145,6 +145,7 @@
                     
                     <group>
                         <group name="vehicle_info" string="Vehicle Information">
+                            <field name="grouping_sensor"/>
                             <field name="asset_type"/>
                             <field name="category_id" options="{'no_create': True, 'no_open': True}"/>
                             <field name="status_id" options="{'no_create': True, 'no_open': True}"/>
