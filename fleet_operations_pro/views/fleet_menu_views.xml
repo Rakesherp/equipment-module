@@ -46,6 +46,29 @@
               parent="menu_fleet_operations"
               action="action_fleet_log_sheet"
               sequence="45"/>
+
+    <!-- Fleet Sub Assembly Item -->
+    <menuitem id="menu_subassembly_root"
+              name="Fleet Subassembly"
+              parent="menu_fleet_operations"
+              sequence="46"/>
+
+    <menuitem id="menu_asset_subassembly"
+              name="Subassembly"
+              parent="menu_subassembly_root"
+              action="action_fleet_subassembly"
+              sequence="1"/>
+
+    <menuitem id="menu_asset_subassembly_type"
+              name="Subassembly Type"
+              parent="menu_subassembly_root"
+              action="action_subassembly_type"
+              sequence="2"/>
+    <menuitem id="menu_asset_manufacturer"
+              name="Subassembly Manufacturer"
+              parent="menu_subassembly_root"
+              action="action_manufacturer"
+              sequence="3"/>
     
     <!-- Maintenance Menu Item -->
     <menuitem id="menu_fleet_maintenance"

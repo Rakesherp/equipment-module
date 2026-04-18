@@ -109,22 +109,22 @@
     <!-- =========================
          Asset SubAssembly
     ========================== -->
-    <menuitem id="menu_subassembly_root"
-              name="Asset Subassembly"
-              parent="menu_workshop_root"
-              sequence="70"/>
+<!--    <menuitem id="menu_subassembly_root"-->
+<!--              name="Asset Subassembly"-->
+<!--              parent="menu_workshop_root"-->
+<!--              sequence="70"/>-->
 
-    <menuitem id="menu_asset_subassembly"
-              name="Asset Subassembly"
-              parent="menu_subassembly_root"
-              action="subassembly_action"
-              sequence="1"/>
+<!--    <menuitem id="menu_asset_subassembly"-->
+<!--              name="Asset Subassembly"-->
+<!--              parent="menu_subassembly_root"-->
+<!--              action="subassembly_action"-->
+<!--              sequence="1"/>-->
 
-    <menuitem id="menu_asset_subassembly_type"
-              name="Asset Subassembly Type"
-              parent="menu_subassembly_root"
-              action="action_subassembly_type"
-              sequence="2"/>
+<!--    <menuitem id="menu_asset_subassembly_type"-->
+<!--              name="Asset Subassembly Type"-->
+<!--              parent="menu_subassembly_root"-->
+<!--              action="action_subassembly_type"-->
+<!--              sequence="2"/>-->
 
     <!-- =========================
          ASSET MANAGEMENT

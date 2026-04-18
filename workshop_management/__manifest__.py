@@ -19,7 +19,7 @@
        #  "views/maintenance_checklist_views.xml",
         "views/spare_part_demand_views.xml",
         "views/spare_part_allocation_views.xml",
-        "views/subassembly_views.xml",
+        #"views/subassembly_views.xml",
         # "views/equipment_log_sheet_views.xml",
         "views/workshop_menu.xml"
     ],

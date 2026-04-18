@@ -435,6 +435,17 @@ class FleetVehicle(models.Model):
         compute='_compute_log_sheet_count',
         store=False
     )
+    subassembly_ids = fields.One2many(
+        'fleet.subassembly',
+        'vehicle_id',
+        string='Sub Assembly Records',
+        help='Sub Assembly activities'
+    )
+    subassembly_count = fields.Integer(
+        string='Subassembly Count',
+        compute='_compute_subassembly_count',
+        store=False
+    )
     
     _sql_constraints = [
         ('license_plate_unique', 'unique(license_plate)', 'License plate must be unique!'),
@@ -550,6 +561,11 @@ class FleetVehicle(models.Model):
         """Count maintenance records"""
         for vehicle in self:
             vehicle.log_sheet_count = len(vehicle.log_sheet_ids)
+
+    def _compute_subassembly_count(self):
+        """Count subassembly records"""
+        for vehicle in self:
+            vehicle.subassembly_count = len(vehicle.log_sheet_ids)
     
     def _compute_last_maintenance_date(self):
         """Get last maintenance date"""

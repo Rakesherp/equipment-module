@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- =========================
+         SUBASSEMBLY manufacturer FORM
+    ========================== -->
+    <record id="manufacturer_form_view" model="ir.ui.view">
+        <field name="name">fleet.manufacturer.form</field>
+        <field name="model">fleet.manufacturer</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <!-- =========================
+         manufacturer TREE
+    ========================== -->
+    <record id="manufacturer_form_tree" model="ir.ui.view">
+        <field name="name">fleet.manufacturer.tree</field>
+        <field name="model">fleet.manufacturer</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                        <field name="code"/>
+                        <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_manufacturer" model="ir.actions.act_window">
+        <field name="name">Manufacturer</field>
+        <field name="res_model">fleet.manufacturer</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- =========================
+         SUBASSEMBLY TYPE FORM
+    ========================== -->
+    <record id="subassembly_type_form_view" model="ir.ui.view">
+        <field name="name">fleet.subassembly.type.form</field>
+        <field name="model">fleet.subassembly.type</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="description"/>
+                        <field name="is_position_required"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- =========================
+         SUBASSEMBLY TYPE TREE
+    ========================== -->
+    <record id="subassembly_type_tree_view" model="ir.ui.view">
+        <field name="name">fleet.subassembly.type.tree</field>
+        <field name="model">fleet.subassembly.type</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="is_position_required"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- =========================
+         SUBASSEMBLY TYPE ACTION
+    ========================== -->
+    <record id="action_subassembly_type" model="ir.actions.act_window">
+        <field name="name">Subassembly Type</field>
+        <field name="res_model">fleet.subassembly.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+
+    <!-- =========================
+         SUBASSEMBLY FORM
+    ========================== -->
+    <record id="subassembly_form_view" model="ir.ui.view">
+        <field name="name">fleet.subassembly.form</field>
+        <field name="model">fleet.subassembly</field>
+        <field name="arch" type="xml">
+
+            <form>
+
+                <!-- HEADER -->
+                <header>
+
+                    <button name="action_install"
+                            type="object"
+                            string="Install"
+                            class="btn-primary"
+                            invisible="location == 'vehicle'"/>
+
+                    <button name="action_remove"
+                            type="object"
+                            string="Remove"
+                            class="btn-danger"
+                            invisible="location != 'vehicle'"/>
+
+                    <field name="status"
+                           widget="statusbar"
+                           statusbar_visible="active,removed,scrap"/>
+
+                </header>
+
+                <sheet>
+
+                    <!-- TITLE -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <!-- BASIC INFO -->
+                    <group>
+                        <group>
+                            <field name="type_id"/>
+                            <field name="serial_number"/>
+                            <field name="manufacturer_id"/>
+                            <field name="purchase_date"/>
+                        </group>
+
+                        <group>
+                            <field name="vehicle_id"/>
+                            <field name="install_date"/>
+                            <field name="is_position_required" invisible="1"/>
+                            <!-- POSITION (ODOO 18 FIX) -->
+                            <field name="position" invisible="not is_position_required" required="is_position_required"/>
+
+                            <field name="location"/>
+                            <field name="status"/>
+                        </group>
+                    </group>
+
+                    <!-- NOTEBOOK -->
+                    <notebook>
+
+                        <!-- HISTORY -->
+                        <page string="History">
+                            <field name="history_ids">
+
+                                <list editable="bottom">
+                                    <field name="vehicle_id"/>
+                                    <field name="position"/>
+                                    <field name="install_date"/>
+                                    <field name="removal_date"/>
+                                    <field name="start_odometer"/>
+                                    <field name="end_odometer"/>
+                                    <field name="wear_percentage"/>
+                                </list>
+
+                            </field>
+                        </page>
+
+                    </notebook>
+
+                </sheet>
+
+            </form>
+
+        </field>
+    </record>
+
+
+    <!-- =========================
+         SUBASSEMBLY TREE
+    ========================== -->
+    <record id="subassembly_tree_view" model="ir.ui.view">
+        <field name="name">fleet.subassembly.tree</field>
+        <field name="model">fleet.subassembly</field>
+        <field name="arch" type="xml">
+
+            <list decoration-success="status == 'active'"
+                  decoration-warning="status == 'removed'"
+                  decoration-danger="status == 'scrap'">
+
+                <field name="name"/>
+                <field name="type_id"/>
+                <field name="serial_number"/>
+                <field name="vehicle_id"/>
+                <field name="position"/>
+                <field name="location"/>
+                <field name="status"/>
+
+            </list>
+
+        </field>
+    </record>
+
+
+    <!-- =========================
+         ACTION
+    ========================== -->
+    <record id="action_fleet_subassembly" model="ir.actions.act_window">
+        <field name="name">Sub Assemblies</field>
+        <field name="res_model">fleet.subassembly</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>
