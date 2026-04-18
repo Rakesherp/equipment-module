@@ -10,6 +10,3 @@ access_spare_demand,spare.demand,model_spare_part_demand,base.group_user,1,1,1,1
 access_spare_demand_line,spare.part.demand.line,model_spare_part_demand_line,base.group_user,1,1,1,1
 access_spare_part_allocation,spare.part.allocation,model_spare_part_allocation,base.group_user,1,1,1,1
 access_spare_part_allocation_line,spare.part.allocation.line,model_spare_part_allocation_line,base.group_user,1,1,1,1
-access_asset_subassembly_type,asset.subassembly.type,model_asset_subassembly_type,base.group_user,1,1,1,1
-access_subassembly,asset.subassembly,model_asset_subassembly,base.group_user,1,1,1,1
-access_subassembly_history,asset.subassembly.history,model_asset_subassembly_history,base.group_user,1,1,1,1

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_fleet_fuel_log_form_inherit" model="ir.ui.view">
+    <field name="name">fleet.fuel.log.inherit</field>
+    <field name="model">fleet.fuel.log</field>
+    <field name="inherit_id" ref="fleet_operations_pro.view_fleet_fuel_log_form"/>
+    <field name="arch" type="xml">
+
+        <xpath expr="//sheet" position="inside">
+
+            <group string="API Fuel Info">
+                <group>
+                    <field name="distance_travelled"/>
+                    <field name="engine_run_time"/>
+                    <field name="initial_fuel"/>
+                    <field name="filled"/>
+                    <field name="fuel_consumed"/>
+                </group>
+                <group>
+                    <field name="final_fuel_level"/>
+                    <field name="mileage"/>
+                    <field name="total_fillings" string="Total Filling (L)"/>
+                    <field name="total_thefts" string="Total thefts (L)"/>
+                    <field name="stolen_fuel"/>
+                </group>
+            </group>
+
+        </xpath>
+
+    </field>
+</record>
+
+</odoo>

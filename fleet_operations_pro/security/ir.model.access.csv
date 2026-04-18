@@ -7,6 +7,10 @@ access_fleet_driver_all,fleet.driver.all,model_fleet_driver,base.group_user,1,1,
 access_fleet_driver_assignment_all,fleet.driver.assignment.all,model_fleet_driver_assignment,base.group_user,1,1,1,1
 access_fleet_fuel_log_all,fleet.fuel.log.all,model_fleet_fuel_log,base.group_user,1,1,1,1
 access_fleet_log_sheet,fleet.log.sheet,model_fleet_log_sheet,base.group_user,1,1,1,1
+access_fleet_subassembly_type,fleet.subassembly.type,model_fleet_subassembly_type,base.group_user,1,1,1,1
+access_fleet_manufacturer,fleet.manufacturer,model_fleet_manufacturer,base.group_user,1,1,1,1
+access_fleet_subassembly,fleet.subassembly,model_fleet_subassembly,base.group_user,1,1,1,1
+access_fleet_subassembly_history,fleet.subassembly.history,model_fleet_subassembly_history,base.group_user,1,1,1,1
 access_fleet_maintenance_all,fleet.maintenance.all,model_fleet_maintenance,base.group_user,1,1,1,1
 access_fleet_maintenance_type_all,fleet.maintenance.type.all,model_fleet_maintenance_type,base.group_user,1,1,1,1
 access_fleet_cost_category_all,fleet.cost.category.all,model_fleet_cost_category,base.group_user,1,1,1,1

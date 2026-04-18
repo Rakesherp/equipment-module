@@ -26,4 +26,5 @@ from . import fleet_maintenance_schedule
 from . import fleet_dashboard
 from . import fleet_performance
 from . import fleet_insurance
+from . import fleet_subassembly
 

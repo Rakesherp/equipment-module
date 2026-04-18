@@ -81,6 +81,12 @@
                                 icon="fa-wrench">
                             <field name="maintenance_count" widget="statinfo" string="Maintenance"/>
                         </button>
+                        <button name="%(action_fleet_subassembly)d"
+                                type="action"
+                                class="oe_stat_button"
+                                icon="fa-wrench">
+                            <field name="subassembly_count" widget="statinfo" string="Sub Assembly"/>
+                        </button>
                         <button name="%(action_fleet_cost_record_vehicle)d" 
                                 type="action" 
                                 class="oe_stat_button" 
