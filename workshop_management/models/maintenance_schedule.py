@@ -110,7 +110,7 @@ class MaintenanceSchedule(models.Model):
                 continue
 
             job = self.env["workshop.job.sheet"].create({
-                "equipment_id": rec.equipment_id.id,
+                "vehicle_id": rec.equipment_id.id,
                 "maintenance_type": "preventive",
                 "schedule_id": rec.id,
             })

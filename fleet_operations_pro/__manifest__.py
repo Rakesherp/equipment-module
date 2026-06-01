@@ -34,6 +34,9 @@ This module is standalone and does not depend on Odoo's base fleet module.
     'depends': [
         'mail',
         'web',
+        'stock',
+        'account',
+        'analytic',
         'project',
         'hr', 'core_upgrade'
     ],
@@ -71,6 +74,12 @@ This module is standalone and does not depend on Odoo's base fleet module.
         'views/notification_config_views.xml',
         'views/maintenance_schedule_views.xml',
         'views/rental_views.xml',
+
+        'views/fleet_journal_items_views.xml',
+        'views/fleet_odometer_type_views.xml',
+        'views/fleet_asset_odometer_views.xml',
+        'views/fleet_rent_config_views.xml',
+        'views/fleet_settings_views.xml',
         'views/vehicle_views.xml',
         'views/fleet_menu_views.xml',
         'report/fleet_report_views.xml',

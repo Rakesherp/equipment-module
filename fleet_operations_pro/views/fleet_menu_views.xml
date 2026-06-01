@@ -1,53 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    
+
     <!-- Root Menu -->
     <menuitem id="menu_fleet_root"
               name="Fleet"
               web_icon="fleet_operations_pro,static/description/icon.png"
               sequence="50"/>
-    
+
     <!-- Operations Menu -->
     <menuitem id="menu_fleet_operations"
               name="Operations"
               parent="menu_fleet_root"
               sequence="10"/>
-    
-    <!-- Vehicles Menu Item -->
+
+    <!-- Vehicles -->
     <menuitem id="menu_fleet_vehicle"
               name="Vehicles"
               parent="menu_fleet_operations"
               action="action_fleet_vehicle"
               sequence="10"/>
-    
-    <!-- Drivers Menu Item -->
+
+    <!-- Drivers -->
     <menuitem id="menu_fleet_driver"
               name="Drivers"
               parent="menu_fleet_operations"
               action="action_fleet_driver"
               sequence="20"/>
-    
-    <!-- Driver Assignments Menu Item -->
+
+    <!-- Driver Assignments -->
     <menuitem id="menu_fleet_driver_assignment"
               name="Driver Assignments"
               parent="menu_fleet_operations"
               action="action_fleet_driver_assignment"
               sequence="30"/>
-    
-    <!-- Fuel Logs Menu Item -->
+
+    <!-- Fuel Logs -->
     <menuitem id="menu_fleet_fuel_log"
               name="Fuel Logs"
               parent="menu_fleet_operations"
               action="action_fleet_fuel_log"
               sequence="40"/>
 
+    <!-- Log Sheet -->
     <menuitem id="menu_fleet_log_sheet"
               name="Log Sheet"
               parent="menu_fleet_operations"
               action="action_fleet_log_sheet"
               sequence="45"/>
 
-    <!-- Fleet Sub Assembly Item -->
+    <!-- Fleet Sub Assembly -->
     <menuitem id="menu_subassembly_root"
               name="Fleet Subassembly"
               parent="menu_fleet_operations"
@@ -64,160 +65,153 @@
               parent="menu_subassembly_root"
               action="action_subassembly_type"
               sequence="2"/>
+
     <menuitem id="menu_asset_manufacturer"
               name="Subassembly Manufacturer"
               parent="menu_subassembly_root"
               action="action_manufacturer"
               sequence="3"/>
-    
-    <!-- Maintenance Menu Item -->
+
+    <!-- Maintenance -->
     <menuitem id="menu_fleet_maintenance"
               name="Maintenance"
               parent="menu_fleet_operations"
               action="action_fleet_maintenance"
               sequence="50"/>
-    
-    <!-- Cost Records Menu Item -->
+
+    <!-- Cost Records -->
     <menuitem id="menu_fleet_cost_record"
               name="Cost Records"
               parent="menu_fleet_operations"
               action="action_fleet_cost_record"
               sequence="60"/>
-    
-    <!-- Certificates Menu Item -->
+
+    <!-- Certificates -->
     <menuitem id="menu_fleet_certificate"
               name="Certificates"
               parent="menu_fleet_operations"
               action="action_fleet_vehicle_certificate"
               sequence="70"/>
-    
-<!--    &lt;!&ndash; Rental Contracts Menu Item &ndash;&gt;-->
-<!--    <menuitem id="menu_fleet_rental_contract"-->
-<!--              name="Rental Contracts"-->
-<!--              parent="menu_fleet_operations"-->
-<!--              action="action_fleet_rental_contract"-->
-<!--              sequence="80"/>-->
-    
-    <!-- Toll Records Menu Item -->
+
+    <!-- Toll Records -->
     <menuitem id="menu_fleet_toll_record"
               name="Toll Records"
               parent="menu_fleet_operations"
               action="action_fleet_toll_record"
               sequence="90"/>
-    
-    <!-- Trips Menu Item -->
+
+    <!-- Trips -->
     <menuitem id="menu_fleet_trip"
               name="Trips"
               parent="menu_fleet_operations"
               action="action_fleet_trip"
               sequence="100"/>
 
-    <!-- Violations Menu Item -->
-<!--    <menuitem id="menu_fleet_driver_violation"-->
-<!--              name="Driver Violations"-->
-<!--              parent="menu_fleet_operations"-->
-<!--              action="action_fleet_driver_violation"-->
-<!--              sequence="110"/>-->
-<!--    -->
-<!--    &lt;!&ndash; Training Menu Item &ndash;&gt;-->
-<!--    <menuitem id="menu_fleet_driver_training"-->
-<!--              name="Driver Training"-->
-<!--              parent="menu_fleet_operations"-->
-<!--              action="action_fleet_driver_training"-->
-<!--              sequence="120"/>-->
-    
-    <!-- Maintenance Schedules Menu Item -->
+    <!-- Maintenance Schedules -->
     <menuitem id="menu_fleet_maintenance_schedule"
               name="Maintenance Schedules"
               parent="menu_fleet_operations"
               action="action_fleet_maintenance_schedule"
               sequence="130"/>
-    
-    <!-- Configuration Menu -->
+
+    <!-- ============================================================ -->
+    <!-- CONFIGURATION MENU                                            -->
+    <!-- ============================================================ -->
     <menuitem id="menu_fleet_configuration"
               name="Configuration"
               parent="menu_fleet_root"
               sequence="100"/>
-    
-    <!-- Configuration Sub-menus -->
+
+    <!-- Settings parent -->
     <menuitem id="menu_fleet_config_settings"
               name="Settings"
               parent="menu_fleet_configuration"
               sequence="10"/>
-    
+
     <!-- Vehicle Categories -->
     <record id="action_fleet_vehicle_category" model="ir.actions.act_window">
         <field name="name">Vehicle Categories</field>
         <field name="res_model">fleet.vehicle.category</field>
         <field name="view_mode">list,form</field>
     </record>
-    
     <menuitem id="menu_fleet_vehicle_category"
               name="Vehicle Categories"
               parent="menu_fleet_config_settings"
               action="action_fleet_vehicle_category"
               sequence="10"/>
-    
+
     <!-- Vehicle Statuses -->
     <record id="action_fleet_vehicle_status" model="ir.actions.act_window">
         <field name="name">Vehicle Statuses</field>
         <field name="res_model">fleet.vehicle.status</field>
         <field name="view_mode">list,form</field>
     </record>
-    
     <menuitem id="menu_fleet_vehicle_status"
               name="Vehicle Statuses"
               parent="menu_fleet_config_settings"
               action="action_fleet_vehicle_status"
               sequence="20"/>
-    
+
     <!-- Fuel Types -->
     <record id="action_fleet_fuel_type" model="ir.actions.act_window">
         <field name="name">Fuel Types</field>
         <field name="res_model">fleet.fuel.type</field>
         <field name="view_mode">list,form</field>
     </record>
-    
     <menuitem id="menu_fleet_fuel_type"
               name="Fuel Types"
               parent="menu_fleet_config_settings"
               action="action_fleet_fuel_type"
               sequence="30"/>
-    
+
     <!-- Maintenance Types -->
     <menuitem id="menu_fleet_maintenance_type"
               name="Maintenance Types"
               parent="menu_fleet_config_settings"
               action="action_fleet_maintenance_type"
               sequence="40"/>
-    
+
     <!-- Cost Categories -->
     <menuitem id="menu_fleet_cost_category"
               name="Cost Categories"
               parent="menu_fleet_config_settings"
               action="action_fleet_cost_category"
               sequence="50"/>
-    
+
     <!-- Certificate Types -->
     <menuitem id="menu_fleet_certificate_type"
               name="Certificate Types"
               parent="menu_fleet_config_settings"
               action="action_fleet_certificate_type"
               sequence="60"/>
-    
+
     <!-- Toll Locations -->
     <menuitem id="menu_fleet_toll_location"
               name="Toll Locations"
               parent="menu_fleet_config_settings"
               action="action_fleet_toll_location"
               sequence="70"/>
-    
+
     <!-- Notification Configuration -->
     <menuitem id="menu_fleet_notification_config"
               name="Notification Settings"
               parent="menu_fleet_config_settings"
               action="action_fleet_notification_config"
               sequence="80"/>
-    
-</odoo>
 
+    <!-- NEW: Odometer Types -->
+    <menuitem id="menu_fleet_odometer_type"
+              name="Odometer Types"
+              parent="menu_fleet_config_settings"
+              action="action_fleet_odometer_type"
+              sequence="25"/>
+
+    <!-- NEW: Asset Rent Config -->
+    <menuitem id="menu_fleet_rent_config"
+              name="Asset Rent Config"
+              parent="menu_fleet_config_settings"
+              action="action_fleet_rent_config"
+              sequence="75"/>
+
+
+</odoo>

@@ -1,13 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
-        <record id="ir_cron_fetch_unit_report" model="ir.cron">
-            <field name="name">Fleet API: Fetch Unit Report</field>
+
+        <!--
+            API-1: Live Odometer Sync
+            Runs every 5 minutes.
+            Fetches km / hr / fe_hr / be_hr meter values from Castlematic
+            and updates fleet.asset.odometer records.
+            active=False — enable manually after configuring the API key.
+        -->
+        <record id="ir_cron_fleet_api1_odometer" model="ir.cron">
+            <field name="name">Fleet API-1: Live Odometer Sync</field>
+            <field name="model_id" ref="model_fleet_api_service"/>
+            <field name="state">code</field>
+            <field name="code">model.fetch_live_odometers()</field>
+            <field name="interval_number">5</field>
+            <field name="interval_type">minutes</field>
+            <field name="active">False</field>
+        </record>
+
+        <!--
+            API-2: Daily Log Sheet
+            Runs once per day.
+            Fetches yesterday's summary (distance, hours, fuel) and
+            creates fleet.log.sheet records — one per vehicle per day.
+            active=False — enable manually after configuring the API key.
+        -->
+        <record id="ir_cron_fleet_api2_logsheet" model="ir.cron">
+            <field name="name">Fleet API-2: Daily Log Sheet Sync</field>
             <field name="model_id" ref="model_fleet_api_service"/>
             <field name="state">code</field>
             <field name="code">model.fetch_unit_report()</field>
             <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
+            <field name="interval_type">days</field>
             <field name="active">False</field>
         </record>
+
     </data>
 </odoo>

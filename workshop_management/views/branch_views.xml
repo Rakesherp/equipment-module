@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <record id="action_workshop_branch" model="ir.actions.act_window">
+        <field name="name">Workshop Branches</field>
+        <field name="res_model">workshop.branch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
     <record id="view_workshop_branch_list" model="ir.ui.view">
         <field name="name">workshop.branch.list</field>
         <field name="model">workshop.branch</field>
         <field name="arch" type="xml">
-            <list>
+            <list editable="bottom">
                 <field name="name"/>
                 <field name="location"/>
                 <field name="manager_id"/>
+                <field name="warehouse_id"/>
             </list>
         </field>
     </record>
@@ -17,23 +24,23 @@
         <field name="name">workshop.branch.form</field>
         <field name="model">workshop.branch</field>
         <field name="arch" type="xml">
-            <form>
+            <form string="Workshop Branch">
                 <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
                     <group>
-                        <field name="name"/>
-                        <field name="location"/>
-                        <field name="manager_id"/>
-                        <field name="warehouse_id"/>
+                        <group>
+                            <field name="location"/>
+                            <field name="manager_id"/>
+                        </group>
+                        <group>
+                            <field name="warehouse_id"/>
+                        </group>
                     </group>
                 </sheet>
             </form>
         </field>
-    </record>
-
-    <record id="action_workshop_branch" model="ir.actions.act_window">
-        <field name="name">Workshop Branch</field>
-        <field name="res_model">workshop.branch</field>
-        <field name="view_mode">list,form</field>
     </record>
 
 </odoo>

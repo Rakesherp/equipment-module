@@ -1,140 +1,195 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- LIST VIEW -->
+
+
+    <!-- ============================================================ -->
+    <!-- LIST VIEW                                                     -->
+    <!-- ============================================================ -->
     <record id="view_job_sheet_list" model="ir.ui.view">
-        <field name="name">job.sheet.list</field>
+        <field name="name">workshop.job.sheet.list</field>
         <field name="model">workshop.job.sheet</field>
         <field name="arch" type="xml">
-
-            <list>
+            <list decoration-success="state == 'done'"
+                  decoration-warning="state == 'approved'"
+                  decoration-info="state == 'diagnosis'">
                 <field name="name"/>
+                <field name="date"/>
                 <field name="workshop_id"/>
                 <field name="vehicle_id"/>
+                <field name="project_id" optional="show"/>
                 <field name="technician_id"/>
-                <field name="state"/>
+                <field name="last_odometer" string="Last Odo"/>
+                <field name="current_odometer" string="Current Odo"
+                       optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-warning="state == 'approved'"
+                       decoration-info="state == 'diagnosis'"/>
             </list>
-
         </field>
     </record>
 
-    <!-- FORM VIEW -->
+    <!-- ============================================================ -->
+    <!-- FORM VIEW                                                     -->
+    <!-- ============================================================ -->
     <record id="view_job_sheet_form" model="ir.ui.view">
-        <field name="name">job.sheet.form</field>
+        <field name="name">workshop.job.sheet.form</field>
         <field name="model">workshop.job.sheet</field>
         <field name="arch" type="xml">
+            <form string="Job Sheet">
 
-            <form>
-
-                <!-- HEADER -->
                 <header>
-
                     <button name="action_create_diagnosis"
-                            type="object"
-                            string="Create Diagnosis"
+                            type="object" string="Create Diagnosis"
                             class="btn-primary"
                             invisible="state != 'draft'"/>
 
+                    <button name="action_approve"
+                            type="object" string="Approve"
+                            class="btn-success"
+                            invisible="state != 'diagnosis'"/>
+
                     <button name="action_done"
-                            type="object"
-                            string="Done"
-                            invisible="state == 'done'"/>
+                            type="object" string="Done"
+                            invisible="state in ['done']"/>
 
-                    <field name="state" widget="statusbar"/>
-
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,diagnosis,approved,done"/>
                 </header>
 
                 <sheet>
-
-                    <!-- SMART BUTTONS -->
+                    <!-- Smart Buttons -->
                     <div class="oe_button_box" name="button_box">
-
                         <button name="action_view_diagnosis"
-                                type="object"
-                                class="oe_stat_button"
+                                type="object" class="oe_stat_button"
                                 icon="fa-tasks">
-                            <field name="diagnosis_count" widget="statinfo"/>
+                            <field name="diagnosis_count"
+                                   widget="statinfo" string="Diagnosis"/>
                         </button>
-
                         <button name="action_view_workorder"
-                                type="object"
-                                class="oe_stat_button"
+                                type="object" class="oe_stat_button"
                                 icon="fa-cogs">
-                            <field name="workorder_count" widget="statinfo"/>
+                            <field name="workorder_count"
+                                   widget="statinfo" string="Work Orders"/>
                         </button>
-
                     </div>
 
-                    <!-- BASIC -->
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+
                     <group>
-
-                        <group>
-                            <field name="name"/>
+                        <group string="Vehicle &amp; Workshop">
                             <field name="vehicle_id"/>
-                            <field name="technician_id"/>
-                        </group>
-
-                        <group>
-                            <field name="date" />
-                            <field name="project_id"/>
                             <field name="workshop_id"/>
+                            <field name="technician_id"/>
+<!--                            <field name="operator_id"/>-->
                         </group>
-
+                        <group string="Details">
+                            <field name="date"/>
+                            <field name="project_id" readonly="1"/>
+                            <field name="asset_type" readonly="1"/>
+                            <field name="schedule_id"
+                                   options="{'no_create': True}"/>
+                        </group>
                     </group>
 
-                    <!-- NOTEBOOK -->
                     <notebook>
 
-                        <!-- EQUIPMENT -->
+                        <!-- Equipment Details -->
                         <page string="Equipment Details">
-
                             <group>
-                                <field name="asset_type"/>
-                                <!--<field name="current_location"/>-->
-                                <field name="last_odometer"/>
-                                <field name="current_odometer"/>
+                                <group>
+                                    <field name="last_odometer" readonly="1"/>
+                                    <field name="current_odometer"/>
+                                </group>
                             </group>
-
                         </page>
 
-                        <!-- COMPLAINT -->
+                        <!-- Complaint -->
                         <page string="Job Complaint">
-                            <field name="complaint"/>
+                            <field name="complaint"
+                                   placeholder="Describe the complaint or issue..."/>
+                            <field name="issue_description"
+                                   readonly="1"
+                                   placeholder="Auto-filled from diagnosis..."/>
                         </page>
 
-                        <!-- CHECKLIST -->
+                        <!-- Checklist -->
                         <page string="Checklist">
-
                             <field name="checklist_ids">
-
                                 <list editable="bottom">
                                     <field name="name"/>
-                                    <field name="status"/>
+                                    <field name="status" widget="badge"
+                                           decoration-success="status == 'ok'"
+                                           decoration-danger="status == 'not_ok'"/>
                                 </list>
-
                             </field>
-
                         </page>
-                        <!--Images-->
+
+                        <!-- Images -->
                         <page string="Images">
                             <field name="attachment_ids"
                                    widget="many2many_binary"/>
                         </page>
 
                     </notebook>
-
                 </sheet>
-
+                <chatter/>
             </form>
-
         </field>
     </record>
 
-    <!-- ACTION -->
+    <!-- ============================================================ -->
+    <!-- SEARCH VIEW                                                   -->
+    <!-- ============================================================ -->
+    <record id="view_job_sheet_search" model="ir.ui.view">
+        <field name="name">workshop.job.sheet.search</field>
+        <field name="model">workshop.job.sheet</field>
+        <field name="arch" type="xml">
+            <search string="Search Job Sheets">
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="technician_id"/>
+                <field name="workshop_id"/>
+
+                <filter name="draft" string="Draft"
+                        domain="[('state','=','draft')]"/>
+                <filter name="diagnosis" string="Diagnosis"
+                        domain="[('state','=','diagnosis')]"/>
+                <filter name="approved" string="Approved"
+                        domain="[('state','=','approved')]"/>
+                <filter name="done" string="Done"
+                        domain="[('state','=','done')]"/>
+
+                <group string="Group By">
+                    <filter name="group_vehicle" string="Vehicle"
+                            context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_workshop" string="Workshop"
+                            context="{'group_by': 'workshop_id'}"/>
+                    <filter name="group_date" string="Date"
+                            context="{'group_by': 'date:month'}"/>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- ACTION                                                        -->
+    <!-- ============================================================ -->
     <record id="action_job_sheet" model="ir.actions.act_window">
         <field name="name">Job Sheets</field>
         <field name="res_model">workshop.job.sheet</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_job_sheet_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new job sheet
+            </p>
+        </field>
     </record>
 
 </odoo>

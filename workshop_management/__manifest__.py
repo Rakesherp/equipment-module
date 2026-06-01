@@ -1,7 +1,7 @@
 {
     "name": "Workshop Equipment Management",
     "version": "1.0",
-    "depends": ["base", "stock", "mail", "project","hr","fleet_operations_pro"],
+    "depends": ["base", "stock", "mail", "project","hr","fleet_operations_pro","product",'account'],
     "author": "Custom",
     "category": "Maintenance",
     "summary": "Equipment Workshop Management for Construction",

@@ -1,43 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- =========================
-         LIST VIEW
-    ========================== -->
+    <!-- ============================================================ -->
+    <!-- ACTION                                                        -->
+    <!-- ============================================================ -->
+    <record id="action_fleet_log_sheet" model="ir.actions.act_window">
+        <field name="name">Log Sheet</field>
+        <field name="res_model">fleet.log.sheet</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{}</field>
+        <field name="search_view_id" ref="view_fleet_log_sheet_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a daily log sheet</p>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- LIST VIEW                                                     -->
+    <!-- ============================================================ -->
     <record id="view_fleet_log_sheet_list" model="ir.ui.view">
         <field name="name">fleet.log.sheet.list</field>
         <field name="model">fleet.log.sheet</field>
         <field name="arch" type="xml">
-
-            <list decoration-success="state == 'done'"
-                  decoration-warning="state == 'confirmed'">
-
+            <list string="Log Sheets"
+                  decoration-success="state == 'done'"
+                  decoration-warning="state == 'confirmed'"
+                  decoration-muted="state == 'draft'">
+                <field name="name"/>
                 <field name="date"/>
                 <field name="vehicle_id"/>
-                <field name="operator_id"/>
-                <field name="running_hours"/>
-                <field name="fuel_issued"/>
-                <field name="fuel_efficiency"/>
-                <field name="state"/>
-
+                <field name="driver_id"/>
+                <field name="project_id"/>
+                <field name="opening_odometer" string="Open Odo"/>
+                <field name="closing_odometer" string="Close Odo"/>
+                <field name="distance_travelled" string="Distance (km)"/>
+                <field name="running_hours" string="Run Hrs"/>
+                <field name="fuel_issued" string="Fuel (L)"/>
+                <field name="rent_uom" string="UOM"/>
+                <field name="rent_qty" string="Qty"/>
+                <field name="unit_rent" widget="monetary" string="Unit Rent"/>
+                <field name="rent_amount" widget="monetary" string="Rent Amt" sum="Total Rent"/>
+                <field name="journal_posted" widget="boolean_toggle" readonly="1" string="Posted"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-warning="state == 'confirmed'"/>
+                <field name="currency_id" column_invisible="1"/>
             </list>
-
         </field>
     </record>
 
-    <!-- =========================
-         FORM VIEW
-    ========================== -->
+    <!-- ============================================================ -->
+    <!-- FORM VIEW                                                     -->
+    <!-- ============================================================ -->
     <record id="view_fleet_log_sheet_form" model="ir.ui.view">
         <field name="name">fleet.log.sheet.form</field>
         <field name="model">fleet.log.sheet</field>
         <field name="arch" type="xml">
-
-            <form>
+            <form string="Log Sheet">
 
                 <!-- HEADER -->
                 <header>
-
                     <button name="action_confirm"
                             type="object"
                             string="Confirm"
@@ -52,126 +74,197 @@
 
                     <button name="action_reset"
                             type="object"
-                            string="Reset"
+                            string="Reset to Draft"
                             invisible="state == 'draft'"/>
+
+                    <!-- Post journal button — only show when done and not yet posted -->
+                    <button name="action_post_log_sheet_journal"
+                            type="object"
+                            string="Post Journal Entry"
+                            class="btn-primary"
+                            invisible="state != 'done' or journal_posted == True"/>
+
+                    <!-- Reverse journal button — show when posted -->
+                    <button name="action_reverse_log_sheet_journal"
+                            type="object"
+                            string="Reverse Journal"
+                            class="btn-warning"
+                            invisible="journal_posted == False"/>
 
                     <field name="state"
                            widget="statusbar"
                            statusbar_visible="draft,confirmed,done"/>
-
                 </header>
 
                 <sheet>
 
+                    <!-- Journal posted banner -->
+                    <div class="alert alert-success mb-0" role="alert"
+                         invisible="journal_posted == False">
+                        <i class="fa fa-check-circle" title="Journal Post"/>
+                        <strong> Journal entry posted: </strong>
+                        <field name="move_id" readonly="1"/>
+                    </div>
+
                     <!-- TITLE -->
                     <div class="oe_title">
-                        <h1>
-                            <field name="name"/>
-                        </h1>
+                        <h1><field name="name" readonly="1"/></h1>
                     </div>
 
                     <!-- BASIC INFO -->
                     <group>
-
-                        <group>
+                        <group string="Vehicle &amp; Date">
                             <field name="date"/>
                             <field name="vehicle_id"/>
+                            <field name="driver_id"/>
                             <field name="operator_id"/>
                         </group>
-
-                        <group>
-                            <field name="driver_id"/>
+                        <group string="Project">
                             <field name="project_id"/>
+                            <field name="ref_project_id" readonly="1"/>
                         </group>
+                    </group>
 
+                    <!-- ODOMETER -->
+                    <group string="Odometer">
+                        <group>
+                            <field name="opening_odometer"/>
+                            <field name="closing_odometer"/>
+                        </group>
+                        <group>
+                            <field name="distance_travelled" readonly="1"/>
+                            <!--
+                                Info label explaining the writeback rule.
+                                Shown only when the form has a vehicle selected.
+                            -->
+                            <div class="text-muted small" invisible="not vehicle_id">
+                                <i class="fa fa-info-circle" title="info log"/>
+                                Closing Odometer will be written back to the Asset
+                                only if this log date is on or after the vehicle's
+                                current Odometer Date.
+                            </div>
+                        </group>
                     </group>
 
                     <!-- HOURS -->
                     <group string="Working Hours">
-
                         <group>
-                            <field name="start_hour"/>
-                            <field name="end_hour"/>
+                            <field name="start_hour" widget="float_time"/>
+                            <field name="end_hour" widget="float_time"/>
                         </group>
-
                         <group>
-                            <field name="running_hours" readonly="1"/>
-                            <field name="downtime_hours"/>
+                            <field name="running_hours" readonly="1" widget="float_time"/>
+                            <field name="downtime_hours" widget="float_time"/>
                         </group>
-
                     </group>
 
                     <!-- FUEL -->
                     <group string="Fuel Details">
-
                         <group>
                             <field name="fuel_issued"/>
                         </group>
-
                         <group>
                             <field name="fuel_efficiency" readonly="1"/>
                         </group>
-
                     </group>
 
                     <!-- PRODUCTIVITY -->
                     <group string="Productivity">
-
                         <field name="productivity"/>
                         <field name="remarks"/>
+                    </group>
 
+                    <!-- RENT CONFIG & AMOUNT -->
+                    <group string="Asset Rent">
+                        <group string="Config (auto-selected)">
+                            <field name="rent_config_id" readonly="1"/>
+                            <field name="rent_uom" readonly="1"/>
+                            <field name="unit_rent" readonly="1" widget="monetary"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Calculation">
+                            <field name="rent_qty" readonly="1"/>
+                            <field name="rent_amount" readonly="1" widget="monetary"
+                                   class="fw-bold text-primary"/>
+                            <field name="journal_posted" readonly="1"
+                                   widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                    <group string="API Fuel Info">
+                        <group>
+                            <field name="distance_travelled"/>
+                            <field name="engine_run_time"/>
+                            <field name="initial_fuel"/>
+                            <field name="filled"/>
+                            <field name="fuel_consumed"/>
+                        </group>
+                        <group>
+                            <field name="final_fuel_level"/>
+                            <field name="mileage"/>
+                            <field name="total_fillings" string="Total Filling (L)"/>
+                            <field name="total_thefts" string="Total thefts (L)"/>
+                            <field name="stolen_fuel"/>
+                        </group>
                     </group>
 
                 </sheet>
-
+                <chatter/>
             </form>
-
         </field>
     </record>
 
-    <!-- =========================
-         SEARCH VIEW
-    ========================== -->
+    <!-- ============================================================ -->
+    <!-- SEARCH VIEW                                                   -->
+    <!-- ============================================================ -->
     <record id="view_fleet_log_sheet_search" model="ir.ui.view">
         <field name="name">fleet.log.sheet.search</field>
         <field name="model">fleet.log.sheet</field>
         <field name="arch" type="xml">
-
-            <search>
-
+            <search string="Search Log Sheets">
                 <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="project_id"/>
                 <field name="operator_id"/>
 
                 <filter name="today"
                         string="Today"
                         domain="[('date','=',context_today())]"/>
+                <filter name="this_month"
+                        string="This Month"
+                        domain="[('date','&gt;=',context_today().strftime('%Y-%m-01'))]"/>
+
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state','=','draft')]"/>
+                <filter name="confirmed" string="Confirmed" domain="[('state','=','confirmed')]"/>
+                <filter name="done" string="Done" domain="[('state','=','done')]"/>
+
+                <separator/>
+                <filter name="not_posted"
+                        string="Journal Not Posted"
+                        domain="[('state','=','done'),('journal_posted','=',False)]"/>
+                <filter name="posted"
+                        string="Journal Posted"
+                        domain="[('journal_posted','=',True)]"/>
 
                 <group string="Group By">
-
-                    <filter name="group_fleet"
-                            string="fleet"
-                            context="{'group_by':'vehicle_id'}"/>
-
-                    <filter name="group_operator"
-                            string="Operator"
-                            context="{'group_by':'operator_id'}"/>
-
+                    <filter name="group_vehicle"
+                            string="Vehicle"
+                            context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_project"
+                            string="Project"
+                            context="{'group_by': 'project_id'}"/>
+                    <filter name="group_date"
+                            string="Date"
+                            context="{'group_by': 'date:month'}"/>
+                    <filter name="group_state"
+                            string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_rent_uom"
+                            string="Rent UOM"
+                            context="{'group_by': 'rent_uom'}"/>
                 </group>
-
             </search>
-
         </field>
-    </record>
-
-    <!-- =========================
-         ACTION
-    ========================== -->
-    <record id="action_fleet_log_sheet" model="ir.actions.act_window">
-        <field name="name">Log Sheet</field>
-        <field name="res_model">fleet.log.sheet</field>
-        <field name="view_mode">list,form</field>
-        <field name="context">{}</field>
-        <field name="search_view_id" ref="view_fleet_log_sheet_search"/>
     </record>
 
 </odoo>

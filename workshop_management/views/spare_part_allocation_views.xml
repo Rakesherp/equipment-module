@@ -1,179 +1,187 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- =========================
-         LIST VIEW
-    ========================== -->
+    <!-- ============================================================ -->
+    <!-- LIST VIEW                                                     -->
+    <!-- ============================================================ -->
     <record id="view_spare_part_allocation_list" model="ir.ui.view">
         <field name="name">spare.part.allocation.list</field>
         <field name="model">spare.part.allocation</field>
         <field name="arch" type="xml">
-
             <list decoration-success="state == 'issued'"
                   decoration-warning="state == 'allocated'"
                   decoration-danger="state == 'cancel'">
-
                 <field name="name"/>
                 <field name="date"/>
                 <field name="demand_id"/>
+                <field name="vehicle_id"/>
+                <field name="project_id"/>
                 <field name="warehouse_id"/>
                 <field name="total_qty"/>
-                <field name="state"/>
-
+                <field name="total_value" widget="monetary"/>
+                <field name="journal_posted" widget="boolean_toggle"
+                       readonly="1" string="Posted"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'issued'"
+                       decoration-warning="state == 'allocated'"
+                       decoration-danger="state == 'cancel'"/>
+                <field name="currency_id" column_invisible="1"/>
             </list>
-
         </field>
     </record>
 
-    <!-- =========================
-         FORM VIEW
-    ========================== -->
+    <!-- ============================================================ -->
+    <!-- FORM VIEW                                                     -->
+    <!-- ============================================================ -->
     <record id="view_spare_part_allocation_form" model="ir.ui.view">
         <field name="name">spare.part.allocation.form</field>
         <field name="model">spare.part.allocation</field>
         <field name="arch" type="xml">
-
-            <form>
-
-                <!-- HEADER -->
+            <form string="Spare Part Allocation">
                 <header>
-
                     <button name="action_allocate"
-                            type="object"
-                            string="Allocate"
+                            type="object" string="Allocate"
                             class="btn-primary"
                             invisible="state != 'draft'"/>
 
                     <button name="action_issue"
-                            type="object"
-                            string="Issue"
+                            type="object" string="Issue"
                             class="btn-success"
                             invisible="state != 'allocated'"/>
 
-                    <button name="action_cancel"
-                            type="object"
-                            string="Cancel"
-                            class="btn-danger"
-                            invisible="state == 'issued'"/>
                     <button name="action_create_work_order"
-                        type="object"
-                        string="Create Work Order"
-                        class="btn-primary"
-                        invisible="state != 'issued'"/>
+                            type="object" string="Create Work Order"
+                            class="btn-primary"
+                            invisible="state != 'issued'"/>
 
-                    <field name="state"
-                           widget="statusbar"
+                    <button name="action_cancel"
+                            type="object" string="Cancel"
+                            class="btn-danger"
+                            invisible="state in ['issued','cancel']"/>
+
+                    <!-- Journal posting -->
+                    <button name="action_post_spare_journal"
+                            type="object" string="Post Journal Entry"
+                            class="btn-primary"
+                            invisible="state != 'issued' or journal_posted == True"/>
+
+                    <button name="action_reverse_spare_journal"
+                            type="object" string="Reverse Journal"
+                            class="btn-warning"
+                            invisible="journal_posted == False"/>
+
+                    <field name="state" widget="statusbar"
                            statusbar_visible="draft,allocated,issued"/>
-
                 </header>
 
                 <sheet>
-
-                    <!-- TITLE -->
-                    <div class="oe_title">
-                        <h1>
-                            <field name="name"/>
-                        </h1>
+                    <!-- Journal posted banner -->
+                    <div class="alert alert-success mb-0" role="alert"
+                         invisible="journal_posted == False">
+                        <i class="fa fa-check-circle" title="Journal"/>
+                        <strong> Journal entry posted: </strong>
+                        <field name="move_id" readonly="1"/>
                     </div>
 
-                    <!-- BASIC INFO -->
-                    <group>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
 
-                        <group>
+                    <group>
+                        <group string="Allocation Info">
                             <field name="date"/>
                             <field name="demand_id"/>
+                            <field name="job_sheet_id"/>
                             <field name="warehouse_id"/>
                         </group>
-
-                        <group>
+                        <group string="Vehicle &amp; Project">
                             <field name="vehicle_id" readonly="1"/>
                             <field name="project_id" readonly="1"/>
+                            <field name="ref_project_id" readonly="1"/>
                             <field name="workshop_id" readonly="1"/>
                         </group>
-
                     </group>
 
-                    <!-- LINES -->
                     <notebook>
-
                         <page string="Allocated Parts">
-
                             <field name="line_ids"
                                    readonly="state == 'issued'">
-
                                 <list editable="bottom">
                                     <field name="product_id"/>
                                     <field name="qty"/>
                                     <field name="uom_id" readonly="1"/>
+                                    <field name="unit_price" readonly="1"
+                                           string="Unit Cost"/>
+                                    <field name="subtotal" readonly="1"/>
                                 </list>
-
                             </field>
-
                         </page>
 
-                        <!-- SUMMARY -->
                         <page string="Summary">
-
                             <group>
-                                <field name="total_qty" readonly="1"/>
+                                <group>
+                                    <field name="total_qty" readonly="1"/>
+                                    <field name="total_value" readonly="1"
+                                           widget="monetary"/>
+                                    <field name="currency_id" invisible="1"/>
+                                </group>
+                                <group>
+                                    <field name="picking_id" readonly="1"/>
+                                    <field name="move_id" readonly="1"/>
+                                    <field name="journal_posted" readonly="1"
+                                           widget="boolean_toggle"/>
+                                </group>
                             </group>
-
                         </page>
-
                     </notebook>
-
                 </sheet>
-
+                <chatter/>
             </form>
-
         </field>
     </record>
 
-    <!-- =========================
-         SEARCH VIEW
-    ========================== -->
+    <!-- ============================================================ -->
+    <!-- SEARCH VIEW                                                   -->
+    <!-- ============================================================ -->
     <record id="view_spare_part_allocation_search" model="ir.ui.view">
         <field name="name">spare.part.allocation.search</field>
         <field name="model">spare.part.allocation</field>
         <field name="arch" type="xml">
-
             <search>
-
+                <field name="name"/>
                 <field name="demand_id"/>
+                <field name="vehicle_id"/>
                 <field name="warehouse_id"/>
 
-                <filter name="draft"
-                        string="Draft"
+                <filter name="draft" string="Draft"
                         domain="[('state','=','draft')]"/>
-
-                <filter name="allocated"
-                        string="Allocated"
+                <filter name="allocated" string="Allocated"
                         domain="[('state','=','allocated')]"/>
-
-                <filter name="issued"
-                        string="Issued"
+                <filter name="issued" string="Issued"
                         domain="[('state','=','issued')]"/>
+                <separator/>
+                <filter name="not_posted" string="Journal Not Posted"
+                        domain="[('state','=','issued'),('journal_posted','=',False)]"/>
+                <filter name="posted" string="Journal Posted"
+                        domain="[('journal_posted','=',True)]"/>
 
                 <group string="Group By">
-
-                    <filter name="group_warehouse"
-                            string="Warehouse"
-                            context="{'group_by':'warehouse_id'}"/>
-
-                    <filter name="group_demand"
-                            string="Demand"
-                            context="{'group_by':'demand_id'}"/>
-
+                    <filter name="group_vehicle" string="Vehicle"
+                            context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_project" string="Project"
+                            context="{'group_by': 'project_id'}"/>
+                    <filter name="group_warehouse" string="Warehouse"
+                            context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="group_demand" string="Demand"
+                            context="{'group_by': 'demand_id'}"/>
                 </group>
-
             </search>
-
         </field>
     </record>
 
-    <!-- =========================
-         ACTION
-    ========================== -->
+    <!-- ============================================================ -->
+    <!-- ACTION                                                        -->
+    <!-- ============================================================ -->
     <record id="action_spare_part_allocation" model="ir.actions.act_window">
         <field name="name">Spare Part Allocation</field>
         <field name="res_model">spare.part.allocation</field>

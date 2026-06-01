@@ -1,103 +1,168 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- LIST VIEW -->
+    <!-- ============================================================ -->
+    <!-- LIST VIEW                                                     -->
+    <!-- ============================================================ -->
     <record id="view_work_order_list" model="ir.ui.view">
-        <field name="name">work.order.list</field>
+        <field name="name">workshop.work.order.list</field>
         <field name="model">workshop.work.order</field>
         <field name="arch" type="xml">
-
             <list decoration-success="state == 'done'"
                   decoration-warning="state == 'in_progress'"
                   decoration-danger="state == 'cancel'">
-
                 <field name="name"/>
                 <field name="vehicle_id"/>
                 <field name="technician_id"/>
-                <field name="state"/>
+                <field name="starting_odometer" string="Start Odo"
+                       optional="show"/>
+                <field name="ending_odometer" string="End Odo"
+                       optional="show"/>
+                <field name="odometer_updated" widget="boolean_toggle"
+                       readonly="1" string="Odo Updated" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-warning="state == 'in_progress'"
+                       decoration-danger="state == 'cancel'"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
-                <field name="total_material_cost"/>
-
+                <field name="total_material_cost" widget="monetary"
+                       optional="show"/>
             </list>
-
         </field>
     </record>
 
-    <!-- FORM VIEW -->
+    <!-- ============================================================ -->
+    <!-- FORM VIEW                                                     -->
+    <!-- ============================================================ -->
     <record id="view_work_order_form" model="ir.ui.view">
-        <field name="name">work.order.form</field>
+        <field name="name">workshop.work.order.form</field>
         <field name="model">workshop.work.order</field>
         <field name="arch" type="xml">
+            <form string="Work Order">
 
-            <form>
-
-                <!-- HEADER -->
                 <header>
-
                     <button name="action_start"
-                            type="object"
-                            string="Start"
+                            type="object" string="Start"
                             class="btn-primary"
                             invisible="state != 'draft'"/>
 
                     <button name="action_complete"
-                            type="object"
-                            string="Complete"
+                            type="object" string="Complete"
                             class="btn-success"
                             invisible="state != 'in_progress'"/>
 
                     <button name="action_cancel"
-                            type="object"
-                            string="Cancel"
+                            type="object" string="Cancel"
                             class="btn-danger"
-                            invisible="state == 'done'"/>
+                            invisible="state in ['done','cancel']"/>
 
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,in_progress,done"/>
-
                 </header>
 
                 <sheet>
 
-                    <!-- TITLE -->
+                    <!-- Odometer updated banner -->
+                    <div class="alert alert-success mb-0" role="alert"
+                         invisible="odometer_updated == False">
+                        <i class="fa fa-check-circle" title="Asset Odometer"/>
+                        <strong> Asset Odometer updated </strong>
+                        with ending odometer value
+                        <field name="ending_odometer" readonly="1"
+                               nolabel="1"/>
+                        <field name="primary_meter_uom" readonly="1"
+                               nolabel="1"/>
+                    </div>
+
                     <div class="oe_title">
                         <h1>
-                            <field name="name"/>
+                            <field name="name" readonly="1"/>
                         </h1>
                     </div>
 
                     <!-- BASIC INFO -->
                     <group>
-
-                        <group>
+                        <group string="Work Order Info">
                             <field name="job_sheet_id"/>
                             <field name="vehicle_id"/>
                             <field name="project_id" readonly="1"/>
                         </group>
-
-                        <group>
+                        <group string="Assignment">
                             <field name="technician_id"/>
                             <field name="workshop_id"/>
                         </group>
-
                     </group>
 
-                    <!-- DATES -->
+                    <!-- ODOMETER SECTION — NEW -->
+                    <group string="Odometer">
+                        <group string="Primary Meter Info (from Asset)">
+                            <!--
+                                These three fields are computed/readonly.
+                                They show which meter type is primary,
+                                its UOM, and whether it is API-driven.
+                                This tells the workshop user what they
+                                are reading/updating.
+                            -->
+                            <field name="primary_meter_type"
+                                   readonly="1"
+                                   string="Meter Type"
+                                   help="The primary meter configured for this vehicle."/>
+                            <field name="primary_meter_uom"
+                                   readonly="1"
+                                   string="Unit"/>
+                            <field name="primary_meter_api_driven"
+                                   readonly="1"
+                                   widget="boolean_toggle"
+                                   string="API Driven"
+                                   help="If checked, this meter is normally updated by the API.
+The workshop user can still update it manually here during completion."/>
+                        </group>
+                        <group string="Readings">
+                            <!--
+                                Starting Odometer:
+                                Auto-filled when vehicle is selected or
+                                when work order is started.
+                                Readonly after start.
+                            -->
+                            <field name="starting_odometer"
+                                   string="Starting Odometer"
+                                   readonly="state != 'draft'"/>
+                            <!--
+                                Ending Odometer:
+                                Filled by workshop user.
+                                Only editable while in_progress.
+                                On complete, written back to
+                                fleet.asset.odometer (via sudo for API meters).
+                            -->
+                            <field name="ending_odometer"
+                                   string="Ending Odometer / Current Reading"
+                                   readonly="state == 'done'"
+                                   help="Enter the current meter reading at completion.
+This will update the Asset Odometer record.
+For API-driven meters, this manual entry takes precedence."/>
+                            <field name="odometer_updated"
+                                   readonly="1"
+                                   widget="boolean_toggle"
+                                   string="Odometer Written Back"/>
+                        </group>
+                    </group>
+
+                    <!-- TIMELINE -->
                     <group string="Timeline">
-                        <field name="start_date"/>
-                        <field name="end_date"/>
+                        <group>
+                            <field name="start_date"/>
+                        </group>
+                        <group>
+                            <field name="end_date"/>
+                        </group>
                     </group>
 
                     <!-- NOTEBOOK -->
                     <notebook>
-
-                        <!-- MATERIAL TAB -->
                         <page string="Materials">
-
                             <field name="line_ids"
                                    readonly="state == 'done'">
-
                                 <list editable="bottom">
                                     <field name="product_id"/>
                                     <field name="description"/>
@@ -106,117 +171,76 @@
                                     <field name="price_unit"/>
                                     <field name="subtotal" readonly="1"/>
                                 </list>
-
                             </field>
-
                         </page>
 
-                        <!-- COST SUMMARY -->
                         <page string="Cost Summary">
-
                             <group>
-
                                 <field name="total_qty" readonly="1"/>
-
                                 <field name="total_material_cost"
-                                       readonly="1"
-                                       widget="monetary"/>
-
+                                       readonly="1" widget="monetary"/>
                             </group>
-
                         </page>
 
-                        <!-- EXTRA INFO -->
                         <page string="Additional Info">
-
                             <group>
                                 <field name="picking_id" readonly="1"/>
                             </group>
-
                         </page>
-
                     </notebook>
-
                 </sheet>
-
+                <chatter/>
             </form>
-
         </field>
     </record>
 
-    <!-- ACTION -->
+    <!-- ============================================================ -->
+    <!-- SEARCH VIEW                                                   -->
+    <!-- ============================================================ -->
+    <record id="view_work_order_search" model="ir.ui.view">
+        <field name="name">workshop.work.order.search</field>
+        <field name="model">workshop.work.order</field>
+        <field name="arch" type="xml">
+            <search string="Search Work Orders">
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="technician_id"/>
+                <field name="job_sheet_id"/>
+
+                <filter name="draft" string="Draft"
+                        domain="[('state','=','draft')]"/>
+                <filter name="in_progress" string="In Progress"
+                        domain="[('state','=','in_progress')]"/>
+                <filter name="done" string="Done"
+                        domain="[('state','=','done')]"/>
+                <filter name="cancelled" string="Cancelled"
+                        domain="[('state','=','cancel')]"/>
+                <separator/>
+                <filter name="odo_not_updated"
+                        string="Odometer Not Updated"
+                        domain="[('state','=','done'),
+                                 ('odometer_updated','=',False)]"/>
+
+                <group string="Group By">
+                    <filter name="group_vehicle" string="Vehicle"
+                            context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_technician" string="Technician"
+                            context="{'group_by': 'technician_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- ACTION                                                        -->
+    <!-- ============================================================ -->
     <record id="action_work_order" model="ir.actions.act_window">
         <field name="name">Work Orders</field>
         <field name="res_model">workshop.work.order</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_work_order_search"/>
     </record>
 
 </odoo>
-<!--<odoo>-->
-
-<!--    <record id="view_work_order_list" model="ir.ui.view">-->
-<!--        <field name="name">work.order.list</field>-->
-<!--        <field name="model">workshop.work.order</field>-->
-<!--        <field name="arch" type="xml">-->
-<!--            <list>-->
-<!--                <field name="name"/>-->
-<!--                <field name="vehicle_id"/>-->
-<!--                <field name="state"/>-->
-<!--            </list>-->
-<!--        </field>-->
-<!--    </record>-->
-
-<!--    <record id="view_work_order_form" model="ir.ui.view">-->
-<!--        <field name="name">work.order.form</field>-->
-<!--        <field name="model">workshop.work.order</field>-->
-<!--        <field name="arch" type="xml">-->
-<!--            <form>-->
-
-<!--                <header>-->
-<!--                    <button name="action_start"-->
-<!--                            type="object"-->
-<!--                            string="Start"-->
-<!--                            states="draft"/>-->
-
-<!--                    <button name="action_complete"-->
-<!--                            type="object"-->
-<!--                            string="Complete"-->
-<!--                            states="in_progress"/>-->
-
-<!--                    <field name="state" widget="statusbar"/>-->
-<!--                </header>-->
-
-<!--                <sheet>-->
-
-<!--                    <group>-->
-<!--                        <field name="name"/>-->
-<!--                        <field name="vehicle_id"/>-->
-<!--                        <field name="job_sheet_id"/>-->
-<!--                    </group>-->
-
-<!--                    <notebook>-->
-<!--                        <page string="Materials">-->
-
-<!--                            <field name="line_ids">-->
-<!--                                <list editable="bottom">-->
-<!--                                    <field name="product_id"/>-->
-<!--                                    <field name="qty"/>-->
-<!--                                </list>-->
-<!--                            </field>-->
-
-<!--                        </page>-->
-<!--                    </notebook>-->
-
-<!--                </sheet>-->
-
-<!--            </form>-->
-<!--        </field>-->
-<!--    </record>-->
-
-<!--    <record id="action_work_order" model="ir.actions.act_window">-->
-<!--        <field name="name">Work Orders</field>-->
-<!--        <field name="res_model">workshop.work.order</field>-->
-<!--        <field name="view_mode">list,form</field>-->
-<!--    </record>-->
-
-<!--</odoo>-->

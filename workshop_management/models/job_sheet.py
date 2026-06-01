@@ -1,4 +1,6 @@
-from odoo import models, fields, api
+# -*- coding: utf-8 -*-
+
+from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 
 
@@ -7,173 +9,193 @@ class WorkshopJobSheet(models.Model):
     _description = "Workshop Job Sheet"
     _inherit = ["mail.thread", "mail.activity.mixin"]
 
-    # ========================
+    # ─────────────────────────────────────────────
     # BASIC
-    # ========================
-    name = fields.Char(default="New", tracking=True)
+    # ─────────────────────────────────────────────
+    name = fields.Char(default='New', tracking=True)
     date = fields.Date(default=fields.Date.today)
 
-    #equipment_id = fields.Many2one("equipment.asset", required=True, tracking=True)
     vehicle_id = fields.Many2one(
         'fleet.vehicle',
         string='Vehicle',
         required=True,
         ondelete='cascade',
         tracking=True,
-        help='Vehicle for which fuel was filled'
     )
+    technician_id = fields.Many2one('hr.employee', string='Technician')
 
-    technician_id = fields.Many2one("hr.employee")
-
-    # ========================
-    # AUTO FROM EQUIPMENT
-    # ========================
+    # ─────────────────────────────────────────────
+    # AUTO FROM VEHICLE
+    # ─────────────────────────────────────────────
     project_id = fields.Many2one(
-        "project.project",
-        related="vehicle_id.project_id",
-        store=True
+        'project.project',
+        related='vehicle_id.project_id',
+        store=True,
     )
-
     workshop_id = fields.Many2one(
-        "workshop.branch",
-        store=True, required=True
+        'workshop.branch',
+        required=True,
+        tracking=True,
+        store=True,
     )
-
     asset_type = fields.Selection(
-        related="vehicle_id.asset_type",
-        store=True
+        related='vehicle_id.asset_type',
+        store=True,
     )
 
-    # current_location = fields.Char(
-    #     related="vehicle_id.current_location",
-    #     store=True
-    # )
-
-    # ========================
+    # ─────────────────────────────────────────────
     # ODOMETER
-    # ========================
+    # ─────────────────────────────────────────────
     last_odometer = fields.Float(
-        related="vehicle_id.odometer",
-        store=True
+        related='vehicle_id.odometer',
+        store=True,
+        string='Last Odometer (km)',
     )
+    current_odometer = fields.Float(string='Current Odometer (km)')
 
-    current_odometer = fields.Float()
-
-    # ========================
+    # ─────────────────────────────────────────────
     # COMPLAINT
-    # ========================
+    # ─────────────────────────────────────────────
     complaint = fields.Text(required=True)
+    issue_description = fields.Text(store=True)
 
-    # ========================
+    # ─────────────────────────────────────────────
     # CHECKLIST
-    # ========================
-    checklist_ids = fields.One2many("job.checklist", "job_id")
+    # ─────────────────────────────────────────────
+    checklist_ids = fields.One2many('job.checklist', 'job_id')
 
-    # ========================
+    # ─────────────────────────────────────────────
     # RELATIONS
-    # ========================
-    diagnosis_ids = fields.One2many("workshop.diagnosis", "job_sheet_id")
-    work_order_ids = fields.One2many("workshop.work.order", "job_sheet_id")
+    # ─────────────────────────────────────────────
+    diagnosis_ids = fields.One2many('workshop.diagnosis', 'job_sheet_id')
+    work_order_ids = fields.One2many('workshop.work.order', 'job_sheet_id')
+    diagnosis_count = fields.Integer(compute='_compute_counts')
+    workorder_count = fields.Integer(compute='_compute_counts')
 
-    diagnosis_count = fields.Integer(compute="_compute_counts")
-    workorder_count = fields.Integer(compute="_compute_counts")
-
-    # ========================
-    # STATUS
-    # ========================
-    state = fields.Selection([
-        ("draft", "Draft"),
-        ("diagnosis", "Diagnosis"),
-        ("approved", "Approved"),
-        ("done", "Done"),
-    ], default="draft", tracking=True)
+    # ─────────────────────────────────────────────
+    # ATTACHMENTS
+    # ─────────────────────────────────────────────
     attachment_ids = fields.Many2many(
-        "ir.attachment",
-        string="Images",
-        help="Upload equipment images / damage photos"
+        'ir.attachment',
+        string='Images',
+        help='Upload vehicle images / damage photos',
     )
-    issue_description = fields.Text(
-        store=True
-    )
-    schedule_id = fields.Many2one("maintenance.schedule")
 
-    # ========================
-    # COMPUTE
-    # ========================
+    # ─────────────────────────────────────────────
+    # MAINTENANCE SCHEDULE LINK
+    # ─────────────────────────────────────────────
+    schedule_id = fields.Many2one(
+        'fleet.maintenance.schedule',
+        string='Maintenance Schedule',
+        ondelete='set null',
+    )
+
+    # ─────────────────────────────────────────────
+    # STATUS
+    # ─────────────────────────────────────────────
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('diagnosis', 'Diagnosis'),
+        ('approved', 'Approved'),
+        ('done', 'Done'),
+    ], default='draft', tracking=True)
+
+    # ─────────────────────────────────────────────
+    # COMPUTES
+    # ─────────────────────────────────────────────
+
     def _compute_counts(self):
         for rec in self:
             rec.diagnosis_count = len(rec.diagnosis_ids)
             rec.workorder_count = len(rec.work_order_ids)
 
-    # ========================
+    # ─────────────────────────────────────────────
     # SEQUENCE
-    # ========================
-    @api.model_create_multi
-    def create(self, valslist):
-        for vals in valslist:
-            if vals.get("name", "New") == "New":
-                vals["name"] = self.env["ir.sequence"].next_by_code("workshop.job.sheet") or "JOB"
-        return super().create(valslist)
+    # ─────────────────────────────────────────────
 
-    # ========================
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = (
+                    self.env['ir.sequence'].next_by_code('workshop.job.sheet')
+                    or 'JOB'
+                )
+        return super().create(vals_list)
+
+    # ─────────────────────────────────────────────
     # ACTIONS
-    # ========================
+    # ─────────────────────────────────────────────
+
     def action_create_diagnosis(self):
         self.ensure_one()
-
         if not self.checklist_ids:
-            raise ValidationError("Please complete checklist before diagnosis.")
-
-        diagnosis = self.env["workshop.diagnosis"].create({
-            "job_sheet_id": self.id,
-            "technician_id": self.technician_id.id,
+            raise ValidationError(
+                _('Please complete the checklist before creating a diagnosis.')
+            )
+        diagnosis = self.env['workshop.diagnosis'].create({
+            'job_sheet_id': self.id,
+            'technician_id': self.technician_id.id if self.technician_id else False,
         })
-
-        self.state = "diagnosis"
-
+        self.state = 'diagnosis'
         return {
-            "type": "ir.actions.act_window",
-            "res_model": "workshop.diagnosis",
-            "view_mode": "form",
-            "res_id": diagnosis.id,
+            'type': 'ir.actions.act_window',
+            'res_model': 'workshop.diagnosis',
+            'view_mode': 'form',
+            'res_id': diagnosis.id,
         }
 
     def action_view_diagnosis(self):
         return {
-            "name": "Diagnosis",
-            "type": "ir.actions.act_window",
-            "res_model": "workshop.diagnosis",
-            "view_mode": "list,form",
-            "domain": [("job_sheet_id", "=", self.id)],
+            'name': _('Diagnosis'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'workshop.diagnosis',
+            'view_mode': 'list,form',
+            'domain': [('job_sheet_id', '=', self.id)],
         }
 
     def action_view_workorder(self):
         return {
-            "name": "Work Orders",
-            "type": "ir.actions.act_window",
-            "res_model": "workshop.work.order",
-            "view_mode": "list,form",
-            "domain": [("job_sheet_id", "=", self.id)],
+            'name': _('Work Orders'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'workshop.work.order',
+            'view_mode': 'list,form',
+            'domain': [('job_sheet_id', '=', self.id)],
         }
 
-    def action_done(self):
+    def action_approve(self):
         for rec in self:
-            # update equipment odometer
+            if rec.state != 'diagnosis':
+                raise ValidationError(_('Only diagnosis-stage job sheets can be approved.'))
+            rec.state = 'approved'
+
+    def action_done(self):
+        """
+        FIXED: original used rec.equipment_id.odometer which does not exist.
+        Corrected to rec.vehicle_id.odometer via the fleet.vehicle write().
+        """
+        for rec in self:
             if rec.current_odometer:
-                rec.equipment_id.odometer = rec.current_odometer
-            rec.state = "done"
+                # Only update if current_odometer > vehicle's last known odometer
+                if rec.current_odometer > (rec.vehicle_id.odometer or 0):
+                    rec.vehicle_id.sudo().write({
+                        'odometer': rec.current_odometer,
+                        'odometer_date': rec.date or fields.Date.today(),
+                    })
+            rec.state = 'done'
 
 
-# ========================
+# ─────────────────────────────────────────────
 # CHECKLIST
-# ========================
+# ─────────────────────────────────────────────
+
 class JobChecklist(models.Model):
     _name = "job.checklist"
-    _description = "Job Checklist"
+    _description = "Job Sheet Checklist"
 
-    job_id = fields.Many2one("workshop.job.sheet", ondelete="cascade")
-    name = fields.Char(required=True)
+    job_id = fields.Many2one('workshop.job.sheet', ondelete='cascade')
+    name = fields.Char(required=True, string='Check Item')
     status = fields.Selection([
-        ("ok", "OK"),
-        ("not_ok", "Not OK"),
-    ])
+        ('ok', 'OK'),
+        ('not_ok', 'Not OK'),
+    ], string='Status')

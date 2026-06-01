@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 
+from . import fleet_odometer_type
+from . import fleet_asset_odometer
+from . import fleet_rent_config
 from . import fleet_vehicle
 from . import fleet_vehicle_category
 from . import fleet_vehicle_status
@@ -27,4 +30,8 @@ from . import fleet_dashboard
 from . import fleet_performance
 from . import fleet_insurance
 from . import fleet_subassembly
+
+from . import fleet_account_move_line
+from . import res_config_settings
+
 

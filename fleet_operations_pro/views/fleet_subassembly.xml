@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- =========================
-         SUBASSEMBLY manufacturer FORM
-    ========================== -->
+    <!-- ============================================================ -->
+    <!-- fleet.manufacturer                                            -->
+    <!-- ============================================================ -->
+
     <record id="manufacturer_form_view" model="ir.ui.view">
         <field name="name">fleet.manufacturer.form</field>
         <field name="model">fleet.manufacturer</field>
@@ -13,35 +14,35 @@
                     <group>
                         <field name="name"/>
                         <field name="code"/>
-                        <field name="active"/>
+                        <field name="active" widget="boolean_toggle"/>
                     </group>
                 </sheet>
             </form>
         </field>
     </record>
-    <!-- =========================
-         manufacturer TREE
-    ========================== -->
+
     <record id="manufacturer_form_tree" model="ir.ui.view">
         <field name="name">fleet.manufacturer.tree</field>
         <field name="model">fleet.manufacturer</field>
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
-                        <field name="code"/>
-                        <field name="active"/>
+                <field name="code"/>
+                <field name="active" widget="boolean_toggle"/>
             </list>
         </field>
     </record>
+
     <record id="action_manufacturer" model="ir.actions.act_window">
-        <field name="name">Manufacturer</field>
+        <field name="name">Manufacturers</field>
         <field name="res_model">fleet.manufacturer</field>
         <field name="view_mode">list,form</field>
     </record>
 
-    <!-- =========================
-         SUBASSEMBLY TYPE FORM
-    ========================== -->
+    <!-- ============================================================ -->
+    <!-- fleet.subassembly.type                                        -->
+    <!-- ============================================================ -->
+
     <record id="subassembly_type_form_view" model="ir.ui.view">
         <field name="name">fleet.subassembly.type.form</field>
         <field name="model">fleet.subassembly.type</field>
@@ -51,16 +52,14 @@
                     <group>
                         <field name="name"/>
                         <field name="description"/>
-                        <field name="is_position_required"/>
+                        <field name="is_position_required"
+                               widget="boolean_toggle"/>
                     </group>
                 </sheet>
             </form>
         </field>
     </record>
 
-    <!-- =========================
-         SUBASSEMBLY TYPE TREE
-    ========================== -->
     <record id="subassembly_type_tree_view" model="ir.ui.view">
         <field name="name">fleet.subassembly.type.tree</field>
         <field name="model">fleet.subassembly.type</field>
@@ -72,140 +71,385 @@
         </field>
     </record>
 
-    <!-- =========================
-         SUBASSEMBLY TYPE ACTION
-    ========================== -->
     <record id="action_subassembly_type" model="ir.actions.act_window">
-        <field name="name">Subassembly Type</field>
+        <field name="name">Subassembly Types</field>
         <field name="res_model">fleet.subassembly.type</field>
         <field name="view_mode">list,form</field>
     </record>
 
+    <!-- ============================================================ -->
+    <!-- fleet.subassembly — LIST                                      -->
+    <!-- ============================================================ -->
 
-    <!-- =========================
-         SUBASSEMBLY FORM
-    ========================== -->
+    <record id="subassembly_tree_view" model="ir.ui.view">
+        <field name="name">fleet.subassembly.tree</field>
+        <field name="model">fleet.subassembly</field>
+        <field name="arch" type="xml">
+            <list decoration-success="status == 'active'"
+                  decoration-warning="status == 'removed'"
+                  decoration-danger="status == 'scrap'">
+                <field name="name"/>
+                <field name="type_id"/>
+                <field name="serial_number"/>
+                <field name="manufacturer_id" optional="show"/>
+                <field name="vehicle_id"/>
+                <field name="position" optional="show"/>
+                <field name="install_date" optional="show"/>
+                <field name="location"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'active'"
+                       decoration-warning="status == 'removed'"
+                       decoration-danger="status == 'scrap'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- fleet.subassembly — FORM                                      -->
+    <!-- ============================================================ -->
+
     <record id="subassembly_form_view" model="ir.ui.view">
         <field name="name">fleet.subassembly.form</field>
         <field name="model">fleet.subassembly</field>
         <field name="arch" type="xml">
-
             <form>
-
-                <!-- HEADER -->
                 <header>
-
                     <button name="action_install"
-                            type="object"
-                            string="Install"
+                            type="object" string="Install"
                             class="btn-primary"
                             invisible="location == 'vehicle'"/>
 
                     <button name="action_remove"
-                            type="object"
-                            string="Remove"
+                            type="object" string="Remove"
                             class="btn-danger"
                             invisible="location != 'vehicle'"/>
 
-                    <field name="status"
-                           widget="statusbar"
+                    <field name="status" widget="statusbar"
                            statusbar_visible="active,removed,scrap"/>
-
                 </header>
 
                 <sheet>
 
-                    <!-- TITLE -->
-                    <div class="oe_title">
-                        <h1>
-                            <field name="name"/>
-                        </h1>
+                    <!-- Smart button: History -->
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_history"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-history">
+                            <field name="history_count"
+                                   widget="statinfo"
+                                   string="History"/>
+                        </button>
                     </div>
 
-                    <!-- BASIC INFO -->
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+
                     <group>
-                        <group>
+                        <group string="Subassembly Details">
                             <field name="type_id"/>
                             <field name="serial_number"/>
                             <field name="manufacturer_id"/>
                             <field name="purchase_date"/>
                         </group>
-
-                        <group>
+                        <group string="Installation">
                             <field name="vehicle_id"/>
                             <field name="install_date"/>
-                            <field name="is_position_required" invisible="1"/>
-                            <!-- POSITION (ODOO 18 FIX) -->
-                            <field name="position" invisible="not is_position_required" required="is_position_required"/>
-
+                            <field name="is_position_required"
+                                   invisible="1"/>
+                            <field name="position"
+                                   invisible="not is_position_required"
+                                   required="is_position_required"/>
                             <field name="location"/>
                             <field name="status"/>
                         </group>
                     </group>
 
-                    <!-- NOTEBOOK -->
                     <notebook>
-
-                        <!-- HISTORY -->
-                        <page string="History">
+                        <page string="Installation History">
+                            <!--
+                                History lines:
+                                - start_odometer: auto-filled on install
+                                  from primary fleet.asset.odometer
+                                - end_odometer: user enters on removal
+                                  OR auto-filled when action_remove() runs
+                                - Meter metadata columns show what meter
+                                  type was used at the time
+                            -->
                             <field name="history_ids">
-
-                                <list editable="bottom">
-                                    <field name="vehicle_id"/>
+                                <list editable="bottom"
+                                      decoration-success="odometer_updated == True"
+                                      decoration-muted="removal_date == False">
+                                    <field name="vehicle_id" readonly="1"/>
                                     <field name="position"/>
-                                    <field name="install_date"/>
+                                    <field name="install_date" readonly="1"/>
                                     <field name="removal_date"/>
-                                    <field name="start_odometer"/>
-                                    <field name="end_odometer"/>
-                                    <field name="wear_percentage"/>
+                                    <!-- Odometer columns -->
+                                    <field name="odometer_type_id"
+                                           readonly="1"
+                                           string="Meter Type"
+                                           optional="show"/>
+                                    <field name="odometer_uom"
+                                           readonly="1"
+                                           string="UOM"
+                                           optional="show"/>
+                                    <field name="start_odometer"
+                                           readonly="1"
+                                           string="Start Odo"/>
+                                    <!--
+                                        end_odometer is editable.
+                                        When saved, write() triggers
+                                        _update_asset_odometer_on_removal()
+                                        which updates fleet.asset.odometer
+                                        and creates fleet.asset.odometer.history.
+                                    -->
+                                    <field name="end_odometer"
+                                           string="End Odo"/>
+                                    <field name="usage"
+                                           readonly="1"
+                                           string="Usage"
+                                           optional="show"/>
+                                    <field name="wear_percentage"
+                                           readonly="1"
+                                           string="Wear %"
+                                           optional="show"/>
+                                    <!-- Meter metadata -->
+                                    <field name="is_primary"
+                                           readonly="1"
+                                           string="Primary"
+                                           widget="boolean_toggle"
+                                           optional="hide"/>
+                                    <field name="is_api_driven"
+                                           readonly="1"
+                                           string="API Driven"
+                                           widget="boolean_toggle"
+                                           optional="hide"/>
+                                    <field name="last_updated"
+                                           readonly="1"
+                                           string="Meter Updated"
+                                           optional="hide"/>
+                                    <field name="odometer_updated"
+                                           readonly="1"
+                                           string="Odo Written"
+                                           widget="boolean_toggle"
+                                           optional="show"/>
+                                    <field name="remarks" optional="hide"/>
                                 </list>
-
                             </field>
                         </page>
-
                     </notebook>
 
                 </sheet>
-
+                <chatter/>
             </form>
-
         </field>
     </record>
 
+    <!-- ============================================================ -->
+    <!-- fleet.subassembly — SEARCH                                    -->
+    <!-- ============================================================ -->
 
-    <!-- =========================
-         SUBASSEMBLY TREE
-    ========================== -->
-    <record id="subassembly_tree_view" model="ir.ui.view">
-        <field name="name">fleet.subassembly.tree</field>
+    <record id="subassembly_search_view" model="ir.ui.view">
+        <field name="name">fleet.subassembly.search</field>
         <field name="model">fleet.subassembly</field>
         <field name="arch" type="xml">
-
-            <list decoration-success="status == 'active'"
-                  decoration-warning="status == 'removed'"
-                  decoration-danger="status == 'scrap'">
-
+            <search string="Search Sub Assemblies">
                 <field name="name"/>
-                <field name="type_id"/>
                 <field name="serial_number"/>
                 <field name="vehicle_id"/>
-                <field name="position"/>
-                <field name="location"/>
-                <field name="status"/>
+                <field name="type_id"/>
 
-            </list>
+                <filter name="active" string="Active"
+                        domain="[('status','=','active')]"/>
+                <filter name="removed" string="Removed"
+                        domain="[('status','=','removed')]"/>
+                <filter name="installed" string="Installed on Vehicle"
+                        domain="[('location','=','vehicle')]"/>
+                <filter name="workshop" string="In Workshop"
+                        domain="[('location','=','workshop')]"/>
 
+                <group string="Group By">
+                    <filter name="group_type" string="Type"
+                            context="{'group_by': 'type_id'}"/>
+                    <filter name="group_vehicle" string="Vehicle"
+                            context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_status" string="Status"
+                            context="{'group_by': 'status'}"/>
+                </group>
+            </search>
         </field>
     </record>
 
+    <!-- ============================================================ -->
+    <!-- fleet.subassembly — ACTION                                    -->
+    <!-- ============================================================ -->
 
-    <!-- =========================
-         ACTION
-    ========================== -->
     <record id="action_fleet_subassembly" model="ir.actions.act_window">
         <field name="name">Sub Assemblies</field>
         <field name="res_model">fleet.subassembly</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="subassembly_search_view"/>
     </record>
+
+    <!-- ============================================================ -->
+    <!-- fleet.subassembly.history — standalone LIST + ACTION         -->
+    <!-- (separate menu so users can see all history across all parts) -->
+    <!-- ============================================================ -->
+
+    <record id="view_subassembly_history_list" model="ir.ui.view">
+        <field name="name">fleet.subassembly.history.list</field>
+        <field name="model">fleet.subassembly.history</field>
+        <field name="arch" type="xml">
+            <list string="Subassembly History"
+                  decoration-success="odometer_updated == True"
+                  decoration-muted="removal_date == False">
+                <field name="subassembly_id" string="Subassembly"/>
+                <field name="vehicle_id"/>
+                <field name="position" optional="show"/>
+                <field name="install_date"/>
+                <field name="removal_date"/>
+                <field name="odometer_type_id" string="Meter Type"
+                       optional="show"/>
+                <field name="odometer_uom" string="UOM" optional="show"/>
+                <field name="start_odometer" string="Start Odo"/>
+                <field name="end_odometer" string="End Odo"/>
+                <field name="usage" string="Usage" readonly="1"/>
+                <field name="wear_percentage" string="Wear %"
+                       readonly="1"/>
+                <field name="is_primary" widget="boolean_toggle"
+                       readonly="1" optional="hide"/>
+                <field name="is_api_driven" widget="boolean_toggle"
+                       readonly="1" optional="hide"/>
+                <field name="last_updated" string="Meter Updated"
+                       readonly="1" optional="hide"/>
+                <field name="odometer_updated" widget="boolean_toggle"
+                       readonly="1" string="Odo Written"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_subassembly_history_form" model="ir.ui.view">
+        <field name="name">fleet.subassembly.history.form</field>
+        <field name="model">fleet.subassembly.history</field>
+        <field name="arch" type="xml">
+            <form string="Subassembly History">
+                <sheet>
+                    <!-- Odometer updated banner -->
+                    <div class="alert alert-success mb-0" role="alert"
+                         invisible="odometer_updated == False">
+                        <i class="fa fa-check-circle" title="Asset Odometer"/>
+                        <strong> Asset Odometer updated </strong>
+                        with end odometer
+                        <field name="end_odometer" readonly="1"
+                               nolabel="1"/>
+                        <field name="odometer_uom" readonly="1"
+                               nolabel="1"/>
+                    </div>
+
+                    <group>
+                        <group string="Subassembly">
+                            <field name="subassembly_id" readonly="1"/>
+                            <field name="vehicle_id" readonly="1"/>
+                            <field name="position"/>
+                        </group>
+                        <group string="Dates">
+                            <field name="install_date" readonly="1"/>
+                            <field name="removal_date"/>
+                        </group>
+                    </group>
+
+                    <group string="Odometer">
+                        <group string="At Installation (auto-filled)">
+                            <field name="odometer_type_id" readonly="1"
+                                   string="Meter Type"/>
+                            <field name="odometer_uom" readonly="1"
+                                   string="UOM"/>
+                            <field name="is_primary" readonly="1"
+                                   widget="boolean_toggle"/>
+                            <field name="is_api_driven" readonly="1"
+                                   widget="boolean_toggle"/>
+                            <field name="start_odometer" readonly="1"/>
+                        </group>
+                        <group string="At Removal">
+                            <!--
+                                end_odometer is editable.
+                                On save, triggers writeback to
+                                fleet.asset.odometer and creates
+                                fleet.asset.odometer.history entry.
+                            -->
+                            <field name="end_odometer"
+                                   help="Enter the odometer reading at removal.
+This will update the Asset Odometer and create a history entry."/>
+                            <field name="last_updated" readonly="1"
+                                   string="Meter Last Updated"/>
+                            <field name="odometer_updated" readonly="1"
+                                   widget="boolean_toggle"
+                                   string="Written to Asset Odometer"/>
+                        </group>
+                    </group>
+
+                    <group string="Usage &amp; Wear">
+                        <field name="usage" readonly="1"
+                               string="Usage (km/hr)"/>
+                        <field name="wear_percentage" readonly="1"
+                               string="Wear %"/>
+                        <field name="remarks"/>
+                    </group>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_subassembly_history_search" model="ir.ui.view">
+        <field name="name">fleet.subassembly.history.search</field>
+        <field name="model">fleet.subassembly.history</field>
+        <field name="arch" type="xml">
+            <search string="Search Subassembly History">
+                <field name="subassembly_id"/>
+                <field name="vehicle_id"/>
+                <field name="odometer_type_id" string="Meter Type"/>
+
+                <filter name="installed" string="Currently Installed"
+                        domain="[('removal_date','=',False)]"/>
+                <filter name="removed" string="Removed"
+                        domain="[('removal_date','!=',False)]"/>
+                <filter name="odo_updated" string="Odometer Written"
+                        domain="[('odometer_updated','=',True)]"/>
+                <filter name="odo_pending" string="Odometer Pending"
+                        domain="[('removal_date','!=',False),
+                                 ('odometer_updated','=',False)]"/>
+
+                <group string="Group By">
+                    <filter name="group_subassembly" string="Subassembly"
+                            context="{'group_by': 'subassembly_id'}"/>
+                    <filter name="group_vehicle" string="Vehicle"
+                            context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_meter" string="Meter Type"
+                            context="{'group_by': 'odometer_type_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_subassembly_history" model="ir.actions.act_window">
+        <field name="name">Subassembly History</field>
+        <field name="res_model">fleet.subassembly.history</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id"
+               ref="view_subassembly_history_search"/>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- MENU ITEMS                                                    -->
+    <!-- sub-menu under the existing Fleet > Operations > Subassembly -->
+    <!-- ============================================================ -->
+
+    <menuitem id="menu_asset_subassembly_history"
+              name="Subassembly History"
+              parent="menu_subassembly_root"
+              action="action_subassembly_history"
+              sequence="4"/>
 
 </odoo>
