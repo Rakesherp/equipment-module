@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Fleet dimension columns on Journal Items.
+
+        Layout (requirement image):
+          Account | Asset      | Ref Asset   | Project | Ref Project | Debit | Credit
+          Rent    |            | TN59CM205   | Site A  |             | 2500  |
+          Income  | TN59CM205  |             |         | Site A      |       | 2500
+    -->
+
+    <!-- ============================================================ -->
+    <!-- 1. account.move.line — standalone list view (Journal Items)  -->
+    <!--    Accounting → Accounting → Journal Items                   -->
+    <!-- ============================================================ -->
+    <record id="view_fleet_journal_items_list" model="ir.ui.view">
+        <field name="name">account.move.line.fleet.list</field>
+        <field name="model">account.move.line</field>
+        <field name="inherit_id" ref="account.view_move_line_tree"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="fleet_asset"
+                       string="Asset"
+                       optional="show"/>
+                <field name="fleet_ref_asset"
+                       string="Ref Asset"
+                       optional="show"/>
+                <field name="fleet_project_id"
+                       string="Project"
+                       optional="show"/>
+                <field name="fleet_ref_project_id"
+                       string="Ref Project"
+                       optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- 2. account.move form — Journal Items tab inline list          -->
+    <!--    The inline list inside the Journal Entry form uses the     -->
+    <!--    'line_ids' One2many widget. In Odoo 18 the reliable xpath  -->
+    <!--    anchor inside that list is the 'debit' column.             -->
+    <!--    We insert our columns BEFORE debit so they appear          -->
+    <!--    between Label and Debit — matching the requirement image.  -->
+    <!-- ============================================================ -->
+    <record id="view_fleet_move_form_line_columns" model="ir.ui.view">
+        <field name="name">account.move.fleet.line.columns</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <!--
+                xpath targets the 'debit' field inside the line_ids list.
+                position="before" inserts our columns just before Debit.
+                Using xpath with @name is more robust than field tag matching.
+            -->
+            <xpath expr="//list[@editable]//field[@name='debit']"
+                   position="before">
+                <field name="fleet_asset"
+                       string="Asset"
+                       optional="show"
+                       readonly="1"/>
+                <field name="fleet_ref_asset"
+                       string="Ref Asset"
+                       optional="show"
+                       readonly="1"/>
+                <field name="fleet_project_id"
+                       string="Project"
+                       optional="show"
+                       readonly="1"/>
+                <field name="fleet_ref_project_id"
+                       string="Ref Project"
+                       optional="show"
+                       readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- 3. Fleet Journal Items — dedicated action & menu             -->
+    <!--    A dedicated filtered view showing only fleet journal lines -->
+    <!--    with all 4 columns always visible (not optional).         -->
+    <!-- ============================================================ -->
+    <record id="view_fleet_journal_items_dedicated" model="ir.ui.view">
+        <field name="name">account.move.line.fleet.dedicated.list</field>
+        <field name="model">account.move.line</field>
+        <field name="arch" type="xml">
+            <list string="Fleet Journal Items"
+                  create="false"
+                  delete="false"
+                  default_order="date desc, move_name desc, id">
+                <field name="date" string="Date"/>
+                <field name="move_id" string="Journal Entry"/>
+                <field name="move_name" string="Entry Number"
+                       optional="show"/>
+                <field name="journal_id" optional="show"/>
+                <field name="account_id" string="Account"/>
+                <field name="name" string="Label"/>
+                <!-- Fleet columns — always visible here -->
+                <field name="fleet_asset" string="Asset"/>
+                <field name="fleet_ref_asset" string="Ref Asset"/>
+                <field name="fleet_project_id" string="Project"/>
+                <field name="fleet_ref_project_id" string="Ref Project"/>
+                <field name="analytic_distribution"
+                       widget="analytic_distribution"
+                       optional="show"/>
+                <field name="debit" string="Debit"/>
+                <field name="credit" string="Credit"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_fleet_journal_items_search" model="ir.ui.view">
+        <field name="name">account.move.line.fleet.search</field>
+        <field name="model">account.move.line</field>
+        <field name="arch" type="xml">
+            <search string="Fleet Journal Items">
+                <field name="fleet_asset" string="Asset"/>
+                <field name="fleet_ref_asset" string="Ref Asset"/>
+                <field name="fleet_project_id" string="Project"/>
+                <field name="fleet_ref_project_id" string="Ref Project"/>
+                <field name="account_id"/>
+                <field name="move_id"/>
+
+                <filter name="has_fleet_asset"
+                        string="Has Asset"
+                        domain="[('fleet_asset','!=','')]"/>
+                <filter name="has_fleet_ref_asset"
+                        string="Has Ref Asset"
+                        domain="[('fleet_ref_asset','!=','')]"/>
+                <filter name="has_fleet_project"
+                        string="Has Project"
+                        domain="[('fleet_project_id','!=',False)]"/>
+                <filter name="has_fleet_ref_project"
+                        string="Has Ref Project"
+                        domain="[('fleet_ref_project_id','!=',False)]"/>
+
+                <group string="Group By">
+                    <filter name="group_asset" string="Asset"
+                            context="{'group_by':'fleet_asset'}"/>
+                    <filter name="group_ref_asset" string="Ref Asset"
+                            context="{'group_by':'fleet_ref_asset'}"/>
+                    <filter name="group_project" string="Project"
+                            context="{'group_by':'fleet_project_id'}"/>
+                    <filter name="group_ref_project" string="Ref Project"
+                            context="{'group_by':'fleet_ref_project_id'}"/>
+                    <filter name="group_account" string="Account"
+                            context="{'group_by':'account_id'}"/>
+                    <filter name="group_date" string="Month"
+                            context="{'group_by':'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_fleet_journal_items" model="ir.actions.act_window">
+        <field name="name">Fleet Journal Items</field>
+        <field name="res_model">account.move.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_fleet_journal_items_dedicated"/>
+        <field name="search_view_id" ref="view_fleet_journal_items_search"/>
+        <field name="domain">[
+            '|',
+            ('fleet_asset', '!=', ''),
+            ('fleet_ref_asset', '!=', '')
+        ]</field>
+        <field name="context">{
+            'search_default_has_fleet_asset': 0
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No fleet journal items found
+            </p>
+            <p>
+                Fleet journal items are created when you post a
+                Log Sheet journal entry.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu: Fleet → Operations → Fleet Journal Items -->
+    <menuitem id="menu_fleet_journal_items"
+              name="Fleet Journal Items"
+              parent="fleet_operations_pro.menu_fleet_operations"
+              action="action_fleet_journal_items"
+              sequence="49"/>
+
+</odoo>

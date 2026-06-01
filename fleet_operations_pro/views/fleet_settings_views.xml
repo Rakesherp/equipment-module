@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Adds a "Fleet Accounting" section to Odoo Settings.
+        All accounts/journals configured here are used by journal posting
+        methods in fleet.log.sheet, fleet.maintenance, fleet.fuel.log,
+        and workshop.spare.part.allocation.
+    -->
+<!--    <record id="view_fleet_res_config_settings" model="ir.ui.view">-->
+<!--        <field name="name">fleet.res.config.settings.form</field>-->
+<!--        <field name="model">res.config.settings</field>-->
+<!--        <field name="inherit_id" ref="base_setup.action_general_configuration"/>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <xpath expr="//div[hasclass('settings')]" position="inside">-->
+<!--                <div class="app_settings_block"-->
+<!--                     data-string="Fleet Accounting"-->
+<!--                     string="Fleet Accounting"-->
+<!--                     data-key="fleet_operations_pro">-->
+
+<!--                    &lt;!&ndash; ── Log Sheet Rent ───────────────────────── &ndash;&gt;-->
+<!--                    <h2>Log Sheet — Asset Rent Posting</h2>-->
+<!--                    <div class="row mt16 o_settings_container">-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_rent_expense_account_id"/>-->
+<!--                                <div class="text-muted">-->
+<!--                                    Dr — Asset Rent Expense account.-->
+<!--                                </div>-->
+<!--                                <field name="fleet_rent_expense_account_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_rent_income_account_id"/>-->
+<!--                                <div class="text-muted">-->
+<!--                                    Cr — Asset Rent Income account (Ref Project dimension).-->
+<!--                                </div>-->
+<!--                                <field name="fleet_rent_income_account_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_rental_journal_id"/>-->
+<!--                                <div class="text-muted">-->
+<!--                                    Journal used for Asset Rent entries.-->
+<!--                                </div>-->
+<!--                                <field name="fleet_rental_journal_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                    </div>-->
+
+<!--                    &lt;!&ndash; ── Fuel Expense ─────────────────────────── &ndash;&gt;-->
+<!--                    <h2>Fuel Expense Posting</h2>-->
+<!--                    <div class="row mt16 o_settings_container">-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_fuel_expense_account_id"/>-->
+<!--                                <div class="text-muted">-->
+<!--                                    Dr — Fuel &amp; Lubricants account.-->
+<!--                                </div>-->
+<!--                                <field name="fleet_fuel_expense_account_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_fuel_payable_account_id"/>-->
+<!--                                <div class="text-muted">-->
+<!--                                    Cr — Accounts Payable / Cash.-->
+<!--                                </div>-->
+<!--                                <field name="fleet_fuel_payable_account_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_fuel_journal_id"/>-->
+<!--                                <field name="fleet_fuel_journal_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                    </div>-->
+
+<!--                    &lt;!&ndash; ── Maintenance Expense ──────────────────── &ndash;&gt;-->
+<!--                    <h2>Maintenance Expense Posting</h2>-->
+<!--                    <div class="row mt16 o_settings_container">-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_maintenance_expense_account_id"/>-->
+<!--                                <div class="text-muted">-->
+<!--                                    Dr — Repairs &amp; Maintenance account.-->
+<!--                                </div>-->
+<!--                                <field name="fleet_maintenance_expense_account_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_maintenance_payable_account_id"/>-->
+<!--                                <div class="text-muted">-->
+<!--                                    Cr — Accounts Payable account.-->
+<!--                                </div>-->
+<!--                                <field name="fleet_maintenance_payable_account_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_maintenance_journal_id"/>-->
+<!--                                <field name="fleet_maintenance_journal_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                    </div>-->
+
+<!--                    &lt;!&ndash; ── Spare Parts Expense ──────────────────── &ndash;&gt;-->
+<!--                    <h2>Spare Parts Expense Posting</h2>-->
+<!--                    <div class="row mt16 o_settings_container">-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_spare_expense_account_id"/>-->
+<!--                                <div class="text-muted">-->
+<!--                                    Dr — Spare Parts Consumption account.-->
+<!--                                </div>-->
+<!--                                <field name="fleet_spare_expense_account_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_spare_stock_interim_account_id"/>-->
+<!--                                <div class="text-muted">-->
+<!--                                    Cr — Stock Interim account.-->
+<!--                                </div>-->
+<!--                                <field name="fleet_spare_stock_interim_account_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                        <div class="col-12 col-lg-6 o_setting_box">-->
+<!--                            <div class="o_setting_right_pane">-->
+<!--                                <label for="fleet_spare_journal_id"/>-->
+<!--                                <field name="fleet_spare_journal_id"-->
+<!--                                       widget="many2one"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                    </div>-->
+
+<!--                </div>-->
+<!--            </xpath>-->
+<!--        </field>-->
+<!--    </record>-->
+    <record id="view_fleet_res_config_settings" model="ir.ui.view">
+    <field name="name">fleet.res.config.settings.form</field>
+    <field name="model">res.config.settings</field>
+    <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+    <field name="arch" type="xml">
+
+        <xpath expr="//form" position="inside">
+
+            <app string="Fleet" name="fleet_operations_pro">
+
+                <block title="Fleet Accounting">
+
+                    <setting string="Asset Rent Expense Account">
+                        <field name="fleet_rent_expense_account_id"/>
+                    </setting>
+
+                    <setting string="Asset Rent Income Account">
+                        <field name="fleet_rent_income_account_id"/>
+                    </setting>
+
+                    <setting string="Rental Journal">
+                        <field name="fleet_rental_journal_id"/>
+                    </setting>
+
+                    <setting string="Fuel Expense Account">
+                        <field name="fleet_fuel_expense_account_id"/>
+                    </setting>
+
+                    <setting string="Fuel Payable Account">
+                        <field name="fleet_fuel_payable_account_id"/>
+                    </setting>
+
+                    <setting string="Fuel Journal">
+                        <field name="fleet_fuel_journal_id"/>
+                    </setting>
+<!--
+                    SPARE PARTS EXPENSE
+-->
+                    <setting string="Spare Parts Expense Account">
+                        <field name="fleet_spare_expense_account_id"/>
+                    </setting>
+
+                    <setting string="Stock Interim Account (Spares)">
+                        <field name="fleet_spare_stock_interim_account_id"/>
+                    </setting>
+
+                    <setting string="Spare Parts Journal">
+                        <field name="fleet_spare_journal_id"/>
+                    </setting>
+
+                </block>
+
+            </app>
+
+        </xpath>
+
+    </field>
+</record>
+</odoo>

@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================ -->
+    <!-- fleet.asset.odometer — ACTIONS                               -->
+    <!-- ============================================================ -->
+
+    <record id="action_fleet_asset_odometer" model="ir.actions.act_window">
+        <field name="name">Asset Odometers</field>
+        <field name="res_model">fleet.asset.odometer</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No odometer meters found
+            </p>
+            <p>
+                Odometer meters are created automatically when you select
+                Odometer Types on a vehicle. You can also create them here.
+            </p>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- fleet.asset.odometer — LIST VIEW                             -->
+    <!-- ============================================================ -->
+
+    <record id="view_fleet_asset_odometer_list" model="ir.ui.view">
+        <field name="name">fleet.asset.odometer.list</field>
+        <field name="model">fleet.asset.odometer</field>
+        <field name="arch" type="xml">
+            <list string="Asset Odometers"
+                  decoration-info="is_primary == True"
+                  decoration-muted="is_api_driven == False">
+                <field name="vehicle_id"/>
+                <field name="odometer_type_id" string="Meter Type"/>
+                <field name="uom" string="Unit"/>
+                <field name="current_value" string="Current Reading"/>
+                <field name="last_updated" string="Last Updated"/>
+                <field name="is_primary" widget="boolean_toggle"
+                       string="Primary"/>
+                <field name="is_api_driven" widget="boolean_toggle"
+                       string="API Driven"/>
+                <field name="history_count" string="History"
+                       widget="statinfo"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- fleet.asset.odometer — FORM VIEW                             -->
+    <!-- ============================================================ -->
+
+    <record id="view_fleet_asset_odometer_form" model="ir.ui.view">
+        <field name="name">fleet.asset.odometer.form</field>
+        <field name="model">fleet.asset.odometer</field>
+        <field name="arch" type="xml">
+            <form string="Asset Odometer">
+                <sheet>
+
+                    <!-- Smart button: History -->
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_history"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-history">
+                            <field name="history_count"
+                                   widget="statinfo"
+                                   string="History"/>
+                        </button>
+                    </div>
+
+                    <!-- API-driven info banner -->
+                    <div class="alert alert-info mb-0" role="alert"
+                         invisible="is_api_driven == False">
+                        <i class="fa fa-info-circle"/>
+                        This meter is <strong>API Driven</strong>.
+                        Current value is updated automatically via the
+                        Castlematic API every 5 minutes.
+                        Only Admin users can edit it manually.
+                    </div>
+
+                    <group>
+                        <group string="Meter">
+                            <field name="vehicle_id"/>
+                            <field name="odometer_type_id"
+                                   options="{'no_create': True}"/>
+                            <field name="uom" readonly="1"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group string="Reading">
+                            <field name="current_value"/>
+                            <field name="last_updated" readonly="1"/>
+                            <field name="is_primary" widget="boolean_toggle"/>
+                            <field name="is_api_driven"
+                                   widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <!-- History inline table -->
+                    <group string="Reading History">
+                        <field name="history_ids" nolabel="1">
+                            <list create="false" edit="false"
+                                  decoration-success="source == 'api'"
+                                  decoration-info="source == 'log_sheet'"
+                                  decoration-warning="source == 'work_order'"
+                                  decoration-muted="source == 'manual'">
+                                <field name="recorded_at"
+                                       string="Date / Time"/>
+                                <field name="previous_value"
+                                       string="Previous"/>
+                                <field name="new_value"
+                                       string="New Value"/>
+                                <field name="delta" string="Change"/>
+                                <field name="uom" string="Unit"/>
+                                <field name="source" widget="badge"
+                                       decoration-success="source == 'api'"
+                                       decoration-info="source == 'log_sheet'"
+                                       decoration-warning="source == 'work_order'"/>
+                                <field name="reference"
+                                       string="Reference"
+                                       optional="show"/>
+                                <field name="updated_by"
+                                       string="Updated By"/>
+                            </list>
+                        </field>
+                    </group>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- fleet.asset.odometer — SEARCH VIEW                           -->
+    <!-- ============================================================ -->
+
+    <record id="view_fleet_asset_odometer_search" model="ir.ui.view">
+        <field name="name">fleet.asset.odometer.search</field>
+        <field name="model">fleet.asset.odometer</field>
+        <field name="arch" type="xml">
+            <search string="Search Odometers">
+                <field name="vehicle_id"/>
+                <field name="odometer_type_id" string="Meter Type"/>
+
+                <filter name="primary" string="Primary Meters"
+                        domain="[('is_primary','=',True)]"/>
+                <filter name="api_driven" string="API Driven"
+                        domain="[('is_api_driven','=',True)]"/>
+                <filter name="manual" string="Manual"
+                        domain="[('is_api_driven','=',False)]"/>
+
+                <group string="Group By">
+                    <filter name="group_vehicle" string="Vehicle"
+                            context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_type" string="Meter Type"
+                            context="{'group_by': 'odometer_type_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+
+
+    <!-- ============================================================ -->
+    <!-- fleet.asset.odometer.history — LIST VIEW                     -->
+    <!-- ============================================================ -->
+
+    <record id="view_fleet_odometer_history_list" model="ir.ui.view">
+        <field name="name">fleet.asset.odometer.history.list</field>
+        <field name="model">fleet.asset.odometer.history</field>
+        <field name="arch" type="xml">
+            <list string="Odometer History"
+                  create="false" edit="false"
+                  decoration-success="source == 'api'"
+                  decoration-info="source == 'log_sheet'"
+                  decoration-warning="source == 'work_order'"
+                  decoration-muted="delta &lt; 0">
+                <field name="recorded_at" string="Date / Time"/>
+                <field name="vehicle_id"/>
+                <field name="odometer_type_id" string="Meter Type"/>
+                <field name="uom" string="Unit"/>
+                <field name="previous_value" string="Previous"
+                       digits="[16,2]"/>
+                <field name="new_value" string="New Value"
+                       digits="[16,2]"/>
+                <field name="delta" string="Change"
+                       digits="[16,2]"
+                       decoration-danger="delta &lt; 0"
+                       decoration-success="delta &gt; 0"/>
+                <field name="source" widget="badge"
+                       decoration-success="source == 'api'"
+                       decoration-info="source == 'log_sheet'"
+                       decoration-warning="source == 'work_order'"/>
+                <field name="reference" string="Reference"
+                       optional="show"/>
+                <field name="updated_by" string="Updated By"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- fleet.asset.odometer.history — FORM VIEW                     -->
+    <!-- ============================================================ -->
+
+    <record id="view_fleet_odometer_history_form" model="ir.ui.view">
+        <field name="name">fleet.asset.odometer.history.form</field>
+        <field name="model">fleet.asset.odometer.history</field>
+        <field name="arch" type="xml">
+            <form string="Odometer History" create="false">
+                <sheet>
+                    <!-- Read-only banner -->
+                    <div class="alert alert-warning mb-0" role="alert">
+                        <i class="fa fa-lock"/>
+                        This is an <strong>audit record</strong>.
+                        It cannot be edited or deleted.
+                    </div>
+
+                    <group>
+                        <group string="Meter">
+                            <field name="vehicle_id" readonly="1"/>
+                            <field name="odometer_id" readonly="1"
+                                   string="Meter"/>
+                            <field name="odometer_type_id" readonly="1"
+                                   string="Meter Type"/>
+                            <field name="uom" readonly="1" string="Unit"/>
+                        </group>
+                        <group string="Change">
+                            <field name="recorded_at" readonly="1"
+                                   string="Date / Time"/>
+                            <field name="previous_value" readonly="1"/>
+                            <field name="new_value" readonly="1"/>
+                            <field name="delta" readonly="1"
+                                   string="Change"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Source">
+                            <field name="source" readonly="1"
+                                   widget="badge"/>
+                            <field name="reference" readonly="1"/>
+                            <field name="updated_by" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- fleet.asset.odometer.history — SEARCH VIEW                   -->
+    <!-- ============================================================ -->
+
+    <record id="view_fleet_odometer_history_search" model="ir.ui.view">
+        <field name="name">fleet.asset.odometer.history.search</field>
+        <field name="model">fleet.asset.odometer.history</field>
+        <field name="arch" type="xml">
+            <search string="Search Odometer History">
+                <field name="vehicle_id"/>
+                <field name="odometer_type_id" string="Meter Type"/>
+                <field name="updated_by"/>
+                <field name="reference"/>
+
+                <!-- Source filters -->
+                <filter name="api" string="API Sync"
+                        domain="[('source','=','api')]"/>
+                <filter name="manual" string="Manual"
+                        domain="[('source','=','manual')]"/>
+                <filter name="work_order" string="Work Order"
+                        domain="[('source','=','work_order')]"/>
+                <filter name="log_sheet" string="Log Sheet"
+                        domain="[('source','=','log_sheet')]"/>
+
+                <separator/>
+                <!-- Date filters -->
+                <filter name="today" string="Today"
+                        domain="[('recorded_at','&gt;=',
+                                  datetime.datetime.now().strftime('%Y-%m-%d 00:00:00'))]"/>
+                <filter name="this_month" string="This Month"
+                        domain="[('recorded_at','&gt;=',
+                                  context_today().strftime('%Y-%m-01'))]"/>
+                <separator/>
+                <!-- Anomaly filter -->
+                <filter name="negative_delta" string="Negative Change ⚠️"
+                        domain="[('delta','&lt;',0)]"
+                        help="Readings where the meter went backwards"/>
+
+                <group string="Group By">
+                    <filter name="group_vehicle" string="Vehicle"
+                            context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_type" string="Meter Type"
+                            context="{'group_by': 'odometer_type_id'}"/>
+                    <filter name="group_source" string="Source"
+                            context="{'group_by': 'source'}"/>
+                    <filter name="group_date" string="Date"
+                            context="{'group_by': 'recorded_at:day'}"/>
+                    <filter name="group_user" string="Updated By"
+                            context="{'group_by': 'updated_by'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- fleet.asset.odometer.history — ACTION                        -->
+    <!-- ============================================================ -->
+
+    <record id="action_fleet_odometer_history" model="ir.actions.act_window">
+        <field name="name">Odometer History</field>
+        <field name="res_model">fleet.asset.odometer.history</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id"
+               ref="view_fleet_odometer_history_search"/>
+        <field name="context">{'search_default_today': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No odometer history yet
+            </p>
+            <p>
+                Every time a meter value changes — via API, manually,
+                work order, or log sheet — a history record is created here.
+            </p>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- MENU ITEMS                                                    -->
+    <!-- ============================================================ -->
+
+    <!--
+        Asset Odometers — under Fleet > Operations
+        Users can see all meters across all vehicles in one place.
+    -->
+    <menuitem id="menu_fleet_asset_odometer"
+              name="Asset Odometers"
+              parent="fleet_operations_pro.menu_fleet_operations"
+              action="action_fleet_asset_odometer"
+              sequence="47"/>
+
+    <!--
+        Odometer History — under Fleet > Operations
+        Full audit log of all meter value changes.
+    -->
+    <menuitem id="menu_fleet_odometer_history"
+              name="Odometer History"
+                  parent="fleet_operations_pro.menu_fleet_operations"
+              action="action_fleet_odometer_history"
+              sequence="48"/>
+
+</odoo>

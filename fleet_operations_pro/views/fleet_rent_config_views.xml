@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+
+
+    <!-- ============================================================ -->
+    <!-- LIST VIEW                                                     -->
+    <!-- ============================================================ -->
+    <record id="view_fleet_rent_config_list" model="ir.ui.view">
+        <field name="name">fleet.rent.config.list</field>
+        <field name="model">fleet.rent.config</field>
+        <field name="arch" type="xml">
+            <list string="Asset Rent Configurations">
+                <field name="vehicle_id"/>
+                <field name="project_id" optional="show"/>
+                <field name="valid_from"/>
+                <field name="rent_uom"/>
+                <field name="unit_rent" widget="monetary"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company"
+                       optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- FORM VIEW                                                     -->
+    <!-- ============================================================ -->
+    <record id="view_fleet_rent_config_form" model="ir.ui.view">
+        <field name="name">fleet.rent.config.form</field>
+        <field name="model">fleet.rent.config</field>
+        <field name="arch" type="xml">
+            <form string="Asset Rent Configuration">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived"
+                            bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <field name="active" invisible="1"/>
+
+                    <group>
+                        <group string="Asset &amp; Project">
+                            <field name="vehicle_id"/>
+                            <field name="project_id"
+                                   help="Leave blank for a company-wide default rate
+that applies to all projects."/>
+                            <field name="company_id"
+                                   groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Rate">
+                            <field name="valid_from"/>
+                            <field name="rent_uom"/>
+                            <field name="unit_rent" widget="monetary"/>
+                            <field name="currency_id"/>
+                        </group>
+                    </group>
+
+                    <!-- Selection rule reminder -->
+                    <group string="Auto-Selection Rule">
+                        <div class="alert alert-info mb-0" role="alert">
+                            <strong>How the Log Sheet picks this config:</strong>
+                            <ol class="mb-0 mt-1">
+                                <li>Matches vehicle + company + valid_from ≤ log date</li>
+                                <li>Prefers project-specific over blank (wildcard)</li>
+                                <li>Picks most recent valid_from</li>
+                                <li>UOM priority: Load &gt; Day &gt; Km &gt; Hr</li>
+                            </ol>
+                        </div>
+                    </group>
+
+                    <group string="Notes">
+                        <field name="notes" nolabel="1"
+                               placeholder="Optional notes about this rate..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- SEARCH VIEW                                                   -->
+    <!-- ============================================================ -->
+    <record id="view_fleet_rent_config_search" model="ir.ui.view">
+        <field name="name">fleet.rent.config.search</field>
+        <field name="model">fleet.rent.config</field>
+        <field name="arch" type="xml">
+            <search string="Search Rent Configurations">
+                <field name="vehicle_id"/>
+                <field name="project_id"/>
+
+                <filter name="active" string="Active"
+                        domain="[('active','=',True)]"/>
+                <filter name="archived" string="Archived"
+                        domain="[('active','=',False)]"/>
+
+                <separator/>
+                <filter name="uom_day" string="Day Rate"
+                        domain="[('rent_uom','=','day')]"/>
+                <filter name="uom_km" string="KM Rate"
+                        domain="[('rent_uom','=','km')]"/>
+                <filter name="uom_hr" string="Hour Rate"
+                        domain="[('rent_uom','=','hr')]"/>
+                <filter name="uom_load" string="Load Rate"
+                        domain="[('rent_uom','=','load')]"/>
+
+                <group string="Group By">
+                    <filter name="group_vehicle" string="Vehicle"
+                            context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_project" string="Project"
+                            context="{'group_by': 'project_id'}"/>
+                    <filter name="group_uom" string="Rent UOM"
+                            context="{'group_by': 'rent_uom'}"/>
+                    <filter name="group_valid_from" string="Valid From"
+                            context="{'group_by': 'valid_from:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- ACTION                                                        -->
+    <!-- ============================================================ -->
+    <record id="action_fleet_rent_config" model="ir.actions.act_window">
+        <field name="name">Asset Rent Configuration</field>
+        <field name="res_model">fleet.rent.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first rent configuration
+            </p>
+            <p>
+                Define the daily / hourly / km / load rate for each vehicle
+                per project. The log sheet picks the best matching rate
+                automatically when you save a log entry.
+            </p>
+        </field>
+    </record>
+
+
+
+</odoo>
