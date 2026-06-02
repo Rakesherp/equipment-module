@@ -85,6 +85,8 @@ This module is standalone and does not depend on Odoo's base fleet module.
         'report/fleet_report_views.xml',
         'report/templates/rental_contract_report.xml',
         'views/dashboard_views.xml',
+        'report/fleet_vehicle_cost_report_views.xml',
+        'report/templates/vehicle_cost_report.xml',
     ],
     'demo': [
         'demo/vehicle_demo.xml',
@@ -119,6 +121,10 @@ This module is standalone and does not depend on Odoo's base fleet module.
             'fleet_operations_pro/static/src/dashboard/fleet_dashboard.js',
             'fleet_operations_pro/static/src/dashboard/fleet_dashboard.xml',
             'fleet_operations_pro/static/src/dashboard/fleet_dashboard.scss',
+
+            'fleet_operations_pro/static/src/dashboard/fleet_dashboard_cost_table.js',
+            'fleet_operations_pro/static/src/dashboard/fleet_dashboard_cost_table.xml',
+            'fleet_operations_pro/static/src/dashboard/fleet_dashboard_cost_table.scss',
         ],
     },
 }

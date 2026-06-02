@@ -66,7 +66,7 @@ class AccountGeneralLedger(models.TransientModel):
                 move_line_data = move_line.read(
                     ['date', 'name', 'move_name', 'debit', 'credit',
                      'partner_id', 'account_id', 'journal_id', 'move_id',
-                     'analytic_line_ids'])
+                     'analytic_line_ids','fleet_asset','fleet_ref_asset','fleet_project_id','fleet_ref_project_id'])
                 move_line_list.append(move_line_data)
             account_dict[account.display_name] = move_line_list
             currency_id = self.env.company.currency_id.symbol
@@ -80,7 +80,7 @@ class AccountGeneralLedger(models.TransientModel):
 
     @api.model
     def get_filter_values(self, journal_id, date_range, options, analytic,
-                          method):
+                          method, project_ids=False,):
         """
         Retrieve filtered values for the partner ledger report.
 
@@ -127,6 +127,12 @@ class AccountGeneralLedger(models.TransientModel):
             analytic_line = self.env['account.analytic.line'].search(
                 [('account_id', 'in', analytic)]).mapped('id')
             domain += [('analytic_line_ids', 'in', analytic_line)]
+        if project_ids:
+            domain += [
+                '|',
+                ('fleet_project_id', 'in', project_ids),
+                ('fleet_ref_project_id', 'in', project_ids),
+            ]
         if date_range:
             if date_range == 'month':
                 domain += [('date', '>=', today.replace(day=1)),
@@ -177,6 +183,7 @@ class AccountGeneralLedger(models.TransientModel):
         account_dict['analytic_ids'] = self.env[
             'account.analytic.account'].search_read(
             [], ['name'])
+        account_dict['project_ids'] = self.env['project.project'].search_read([], ['name'])
         for account in account_ids:
             move_line_id = move_line_ids.filtered(
                 lambda x: x.account_id == account)
@@ -185,7 +192,7 @@ class AccountGeneralLedger(models.TransientModel):
                 move_line_data = move_line.read(
                     ['date', 'name', 'move_name', 'debit', 'credit',
                      'partner_id', 'account_id', 'journal_id', 'move_id',
-                     'analytic_line_ids'])
+                     'analytic_line_ids','fleet_asset','fleet_ref_asset','fleet_project_id','fleet_ref_project_id'])
                 move_line_list.append(move_line_data)
             account_dict[account.display_name] = move_line_list
             currency_id = self.env.company.currency_id.symbol

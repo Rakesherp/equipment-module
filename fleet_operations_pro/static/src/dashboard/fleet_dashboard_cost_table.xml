@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    fleet_dashboard_cost_table.xml
+    ================================
+    OWL template patch — adds the Vehicle Cost Summary table
+    to the Fleet Dashboard.
+
+    This template is injected via t-inherit into the existing
+    fleet_dashboard template defined in fleet_dashboard.xml.
+
+    Drop into:  fleet_operations_pro/static/src/dashboard/
+    Register:   __manifest__.py  →  assets.web.assets_backend
+-->
+<templates xml:space="preserve">
+
+    <!--
+        Inherit the existing fleet_dashboard template.
+        We append our table section just before the closing tag of
+        the main content area.  Adjust the xpath if the target
+        element id differs in your build.
+    -->
+    <t t-inherit="fleet_operations_pro.fleet_dashboard" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('fleet_dashboard_content')]" position="inside">
+
+            <!-- ════════════════════════════════════════════════════
+                 VEHICLE COST SUMMARY TABLE
+            ════════════════════════════════════════════════════ -->
+            <div class="o_fleet_cost_table_section mt-4">
+
+                <!-- Section header -->
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h5 class="mb-0" style="color:#1a6496;">
+                        <i class="fa fa-table me-2"/>
+                        Vehicle Cost Summary
+                    </h5>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary"
+                                t-on-click="refreshCostTable">
+                            <i class="fa fa-refresh"/> Refresh
+                        </button>
+                        <button class="btn btn-sm btn-primary"
+                                t-on-click="openVehicleCostReport">
+                            <i class="fa fa-bar-chart"/> Full Report
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loading state -->
+                <t t-if="costTableState.loading">
+                    <div class="text-center py-3 text-muted">
+                        <i class="fa fa-spinner fa-spin fa-2x"/>
+                        <p class="mt-2">Loading cost data…</p>
+                    </div>
+                </t>
+
+                <!-- Empty state -->
+                <t t-elif="!costTableState.rows.length">
+                    <div class="text-center py-3 text-muted border rounded">
+                        <i class="fa fa-inbox fa-2x"/>
+                        <p class="mt-2">No cost data available yet.</p>
+                    </div>
+                </t>
+
+                <!-- Cost table -->
+                <t t-else="">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover table-bordered
+                                      o_fleet_cost_table"
+                               style="font-size:12px;">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Vehicle</th>
+                                    <th>Plate</th>
+                                    <th>Category</th>
+                                    <th class="text-end">Spare Parts</th>
+                                    <th class="text-end">Maintenance</th>
+                                    <th class="text-end">Log Rent</th>
+                                    <th class="text-end">Fuel (L)</th>
+                                    <th class="text-end">Fuel Cost</th>
+                                    <th class="text-end">Dist (km)</th>
+                                    <th class="text-end fw-bold"
+                                        style="background:#2c7bb6; color:#fff;">
+                                        Total Cost
+                                    </th>
+                                    <th class="text-end">Cost/km</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="costTableState.rows" t-as="row" t-key="row_index">
+                                    <tr>
+                                        <td class="fw-semibold">
+                                            <t t-out="row.vehicle_name"/>
+                                        </td>
+                                        <td class="text-muted">
+                                            <t t-out="row.license_plate || '—'"/>
+                                        </td>
+                                        <td>
+                                            <t t-out="row.category || '—'"/>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-out="formatCurrency(row.wo_spare_parts_cost)"/>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-out="formatCurrency(row.maint_cost)"/>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-out="formatCurrency(row.log_cost)"/>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-out="(row.fuel_qty || 0).toFixed(1)"/>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-out="formatCurrency(row.fuel_cost)"/>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-out="(row.distance_km || 0).toFixed(1)"/>
+                                        </td>
+                                        <td class="text-end fw-bold"
+                                            style="background:#e8f4ff;">
+                                            <t t-out="formatCurrency(row.total_cost)"/>
+                                        </td>
+                                        <td class="text-end text-muted">
+                                            <t t-out="(row.cost_per_km || 0).toFixed(3)"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                            <!-- Totals footer -->
+                            <tfoot class="table-secondary fw-bold">
+                                <tr>
+                                    <td colspan="3">Total</td>
+                                    <td class="text-end">
+                                        <t t-out="formatCurrency(
+                                            costTableState.rows.reduce(
+                                                (s, r) => s + (r.wo_spare_parts_cost || 0), 0))"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <t t-out="formatCurrency(
+                                            costTableState.rows.reduce(
+                                                (s, r) => s + (r.maint_cost || 0), 0))"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <t t-out="formatCurrency(
+                                            costTableState.rows.reduce(
+                                                (s, r) => s + (r.log_cost || 0), 0))"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <t t-out="costTableState.rows.reduce(
+                                            (s, r) => s + (r.fuel_qty || 0), 0).toFixed(1)"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <t t-out="formatCurrency(
+                                            costTableState.rows.reduce(
+                                                (s, r) => s + (r.fuel_cost || 0), 0))"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <t t-out="costTableState.rows.reduce(
+                                            (s, r) => s + (r.distance_km || 0), 0).toFixed(1)"/>
+                                    </td>
+                                    <td class="text-end" style="background:#d0e9ff;">
+                                        <t t-out="formatCurrency(
+                                            costTableState.rows.reduce(
+                                                (s, r) => s + (r.total_cost || 0), 0))"/>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <p class="text-muted mt-1" style="font-size:11px;">
+                        Showing top <t t-out="costTableState.rows.length"/> vehicles by total cost.
+                        <a t-on-click="openVehicleCostReport" style="cursor:pointer;">
+                            View full report →
+                        </a>
+                    </p>
+                </t>
+
+            </div>
+            <!-- end .o_fleet_cost_table_section -->
+
+        </xpath>
+    </t>
+
+</templates>

@@ -48,5 +48,7 @@ access_fleet_odometer_history_user,fleet.asset.odometer.history.user,model_fleet
 access_fleet_odometer_history_manager,fleet.asset.odometer.history.manager,model_fleet_asset_odometer_history,fleet_operations_pro.group_fleet_manager,1,1,1,1
 
 access_account_move_line_manager,account.move.line.manager,model_account_move_line,base.group_user,1,1,1,1
+access_fleet_vehicle_cost_report_all,fleet.vehicle.cost.report.all,model_fleet_vehicle_cost_report,base.group_user,1,1,0,0
+
 
 

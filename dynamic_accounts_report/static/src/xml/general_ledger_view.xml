@@ -209,6 +209,39 @@
                                     </div>
                                 </div>
                             </div>
+                            <div class="project">
+                                <a type="button"
+                                   class="dropdown-toggle"
+                                   data-bs-toggle="dropdown">
+                                    Project
+                                </a>
+
+                                <div class="dropdown-menu" role="menu">
+                                    <div class="list-group">
+
+                                        <t t-if="state.projects">
+
+                                            <t t-foreach="state.projects"
+                                               t-as="project"
+                                               t-key="project.id">
+
+                                                <button class="report-filter-button"
+                                                        t-att-data-value="'project'"
+                                                        t-att-data-id="project.id"
+                                                        type="button"
+                                                        t-on-click="applyFilter">
+
+                                                    <t t-esc="project.name"/>
+
+                                                </button>
+
+                                            </t>
+
+                                        </t>
+
+                                    </div>
+                                </div>
+                            </div>
                             <div class="option" style="">
                                 <a type="button" class="dropdown-toggle"
                                    data-bs-toggle="dropdown">
@@ -257,6 +290,10 @@
                                         <th colspan="6"/>
                                         <th>Date</th>
                                         <th>Communication</th>
+                                        <th>Project</th>
+                                        <th>Ref Project</th>
+                                        <th>Asset</th>
+                                        <th>Ref Asset</th>
                                         <th>Partner</th>
                                         <th>Debit</th>
                                         <th>Credit</th>
@@ -367,6 +404,33 @@
                                                     <th>
                                                         <span>
                                                             <t t-esc="valuelist[0]['name']"/>
+                                                        </span>
+                                                    </th>
+                                                    <th>
+                                                        <span>
+                                                            <t t-if="valuelist[0]['fleet_project_id']">
+                                                                <t t-esc="valuelist[0]['fleet_project_id'][1]"/>
+                                                            </t>
+                                                        </span>
+                                                    </th>
+
+                                                    <th>
+                                                        <span>
+                                                            <t t-if="valuelist[0]['fleet_ref_project_id']">
+                                                                <t t-esc="valuelist[0]['fleet_ref_project_id'][1]"/>
+                                                            </t>
+                                                        </span>
+                                                    </th>
+
+                                                    <th>
+                                                        <span>
+                                                            <t t-esc="valuelist[0]['fleet_asset']"/>
+                                                        </span>
+                                                    </th>
+
+                                                    <th>
+                                                        <span>
+                                                            <t t-esc="valuelist[0]['fleet_ref_asset']"/>
                                                         </span>
                                                     </th>
                                                     <th>

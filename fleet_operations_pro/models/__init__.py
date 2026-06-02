@@ -33,5 +33,5 @@ from . import fleet_subassembly
 
 from . import fleet_account_move_line
 from . import res_config_settings
-
+from . import fleet_dashboard_cost_patch
 

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         VEHICLE COST DETAIL REPORT — VIEWS & ACTIONS
+         Covers: Work Order Spare Parts | Maintenance | Log Sheet | Fuel
+    ══════════════════════════════════════════════════════════════ -->
+
+    <!-- ── List / Table View ─────────────────────────────────────── -->
+    <record id="view_fleet_vehicle_cost_report_list" model="ir.ui.view">
+        <field name="name">fleet.vehicle.cost.report.list</field>
+        <field name="model">fleet.vehicle.cost.report</field>
+        <field name="arch" type="xml">
+            <list string="Vehicle Cost Report" create="false" edit="false"
+                  default_order="date desc">
+                <field name="date"/>
+                <field name="vehicle_id"/>
+                <field name="license_plate" optional="show"/>
+                <field name="category_id" optional="show"/>
+                <field name="project_id" optional="show"/>
+                <field name="work_order_count"       string="WOs"    sum="Total"/>
+                <field name="work_order_spare_parts_cost"
+                       string="Spare Parts Cost"
+                       sum="Total"
+                       widget="monetary"
+                       options="{'currency_field': 'currency_id'}"/>
+                <field name="maintenance_count"      string="Maint."  sum="Total"/>
+                <field name="maintenance_work_order_cost"
+                       string="Maintenance Cost"
+                       sum="Total"
+                       widget="monetary"
+                       options="{'currency_field': 'currency_id'}"/>
+                <field name="log_sheet_count"        string="Logs"    sum="Total"/>
+                <field name="log_sheet_rent_cost"
+                       string="Log Sheet Rent"
+                       sum="Total"
+                       widget="monetary"
+                       options="{'currency_field': 'currency_id'}"/>
+                <field name="fuel_log_count"         string="Fills"   sum="Total"/>
+                <field name="fuel_quantity"          string="Fuel (L)" sum="Total"/>
+                <field name="fuel_cost"
+                       sum="Total"
+                       widget="monetary"
+                       options="{'currency_field': 'currency_id'}"/>
+                <field name="total_cost"
+                       sum="Total"
+                       widget="monetary"
+                       options="{'currency_field': 'currency_id'}"/>
+                <field name="distance_travelled"     string="Dist. (km)" sum="Total"/>
+                <field name="running_hours"          string="Hours"   sum="Total" optional="show"/>
+                <field name="cost_per_km"            string="Cost/km" avg="Avg"   optional="show"/>
+                <field name="currency_id"            column_invisible="1"/>
+                <field name="company_id"             groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ── Pivot View ────────────────────────────────────────────── -->
+    <record id="view_fleet_vehicle_cost_report_pivot" model="ir.ui.view">
+        <field name="name">fleet.vehicle.cost.report.pivot</field>
+        <field name="model">fleet.vehicle.cost.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Vehicle Cost Analysis" disable_linking="false">
+                <!-- Default row: Vehicle -->
+                <field name="vehicle_id"   type="row"/>
+                <!-- Default col: Month -->
+                <field name="month"        type="col"/>
+                <!-- Measures — all cost components visible by default -->
+                <field name="work_order_spare_parts_cost"  type="measure"
+                       string="Spare Parts"/>
+                <field name="maintenance_work_order_cost"  type="measure"
+                       string="Maintenance"/>
+                <field name="log_sheet_rent_cost"          type="measure"
+                       string="Log Sheet Rent"/>
+                <field name="fuel_cost"                    type="measure"
+                       string="Fuel"/>
+                <field name="total_cost"                   type="measure"
+                       string="Total Cost"/>
+                <!-- Optional operational measures -->
+                <field name="fuel_quantity"                type="measure"/>
+                <field name="distance_travelled"           type="measure"/>
+                <field name="running_hours"                type="measure"/>
+                <field name="cost_per_km"                  type="measure"/>
+                <field name="work_order_count"             type="measure"/>
+                <field name="maintenance_count"            type="measure"/>
+                <field name="log_sheet_count"              type="measure"/>
+                <field name="fuel_log_count"               type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- ── Graph View ────────────────────────────────────────────── -->
+    <record id="view_fleet_vehicle_cost_report_graph" model="ir.ui.view">
+        <field name="name">fleet.vehicle.cost.report.graph</field>
+        <field name="model">fleet.vehicle.cost.report</field>
+        <field name="arch" type="xml">
+            <graph string="Vehicle Cost Analysis" type="bar" stacked="1">
+                <field name="vehicle_id"/>
+                <field name="work_order_spare_parts_cost" type="measure" string="Spare Parts"/>
+                <field name="maintenance_work_order_cost" type="measure" string="Maintenance"/>
+                <field name="log_sheet_rent_cost"         type="measure" string="Log Sheet"/>
+                <field name="fuel_cost"                   type="measure" string="Fuel"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ── Search View ───────────────────────────────────────────── -->
+    <record id="view_fleet_vehicle_cost_report_search" model="ir.ui.view">
+        <field name="name">fleet.vehicle.cost.report.search</field>
+        <field name="model">fleet.vehicle.cost.report</field>
+        <field name="arch" type="xml">
+            <search string="Search Vehicle Cost Report">
+                <!-- Quick search fields -->
+                <field name="vehicle_id"/>
+                <field name="license_plate" string="License Plate"/>
+                <field name="category_id"/>
+                <field name="project_id"/>
+                <field name="date"/>
+
+                <!-- Filters -->
+                <filter string="This Month" name="filter_this_month"
+                        domain="[('date', '&gt;=', (context_today()).strftime('%Y-%m-01')),
+                                 ('date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="This Year" name="filter_this_year"
+                        domain="[('year', '=', (context_today()).year)]"/>
+                <filter string="Has Work Order Costs" name="filter_has_wo"
+                        domain="[('work_order_spare_parts_cost', '&gt;', 0)]"/>
+                <filter string="Has Maintenance Costs" name="filter_has_maint"
+                        domain="[('maintenance_work_order_cost', '&gt;', 0)]"/>
+                <filter string="Has Fuel Costs" name="filter_has_fuel"
+                        domain="[('fuel_cost', '&gt;', 0)]"/>
+                <filter string="Has Log Sheet Costs" name="filter_has_log"
+                        domain="[('log_sheet_rent_cost', '&gt;', 0)]"/>
+                <separator/>
+
+                <!-- Group By -->
+                <group expand="0" string="Group By">
+                    <filter string="Vehicle"  name="group_vehicle"  context="{'group_by': 'vehicle_id'}"/>
+                    <filter string="Category" name="group_category" context="{'group_by': 'category_id'}"/>
+                    <filter string="Project"  name="group_project"  context="{'group_by': 'project_id'}"/>
+                    <filter string="Month"    name="group_month"    context="{'group_by': 'date:month'}"/>
+                    <filter string="Year"     name="group_year"     context="{'group_by': 'date:year'}"/>
+                    <filter string="Company"  name="group_company"  context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ── Action ────────────────────────────────────────────────── -->
+    <record id="action_fleet_vehicle_cost_report" model="ir.actions.act_window">
+        <field name="name">Vehicle Cost Report</field>
+        <field name="res_model">fleet.vehicle.cost.report</field>
+        <field name="view_mode">pivot,list,graph</field>
+        <field name="search_view_id" ref="view_fleet_vehicle_cost_report_search"/>
+        <field name="context">{
+            'search_default_filter_this_year': 1,
+            'search_default_group_vehicle': 1
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No cost data yet</p>
+            <p>This report consolidates <b>Work Order Spare Parts</b>,
+               <b>Maintenance Work Orders</b>, <b>Log Sheet Rent</b>
+               and <b>Fuel Costs</b> per vehicle.</p>
+        </field>
+    </record>
+
+    <!-- ── Reporting Submenu ──────────────────────────────────────── -->
+    <menuitem
+        id="menu_fleet_vehicle_cost_report"
+        name="Vehicle Cost Report"
+        parent="menu_fleet_reporting"
+        action="action_fleet_vehicle_cost_report"
+        sequence="5"/>
+
+</odoo>

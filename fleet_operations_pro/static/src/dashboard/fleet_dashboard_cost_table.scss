@@ -1,0 +1,56 @@
+// fleet_dashboard_cost_table.scss
+// ====================================
+// Styles for the Vehicle Cost Summary table section on the Fleet Dashboard.
+//
+// Drop into:  fleet_operations_pro/static/src/dashboard/
+// Register:   __manifest__.py → assets.web.assets_backend
+
+.o_fleet_cost_table_section {
+    background: #fff;
+    border-radius: 8px;
+    padding: 16px 20px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+
+    h5 {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .o_fleet_cost_table {
+        th {
+            white-space: nowrap;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        td {
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        // Highlight total cost column
+        td:nth-last-child(2) {
+            background-color: #e8f4ff;
+            font-weight: 600;
+        }
+
+        tbody tr:hover {
+            background-color: #f0f7ff;
+        }
+
+        tfoot td {
+            font-size: 11px;
+        }
+    }
+
+    // Responsive: shrink font further on small screens
+    @media (max-width: 992px) {
+        .o_fleet_cost_table {
+            font-size: 10px !important;
+
+            th, td {
+                padding: 4px 6px;
+            }
+        }
+    }
+}

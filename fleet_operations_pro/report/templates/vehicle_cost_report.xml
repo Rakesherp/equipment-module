@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         VEHICLE COST DETAIL — PDF REPORT
+         Print from Reporting ▸ Vehicle Cost Report (list view)
+    ══════════════════════════════════════════════════════════════ -->
+
+    <!-- ir.actions.report binding — appears as "Print" button on list -->
+    <record id="action_report_vehicle_cost_detail" model="ir.actions.report">
+        <field name="name">Vehicle Cost Detail Report</field>
+        <field name="model">fleet.vehicle.cost.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">fleet_operations_pro.report_vehicle_cost_detail_document</field>
+        <field name="report_file">fleet_operations_pro.report_vehicle_cost_detail_document</field>
+        <field name="binding_model_id" ref="model_fleet_vehicle_cost_report"/>
+        <field name="binding_type">report</field>
+        <field name="print_report_name">'Vehicle Cost Report'</field>
+    </record>
+
+    <!-- ── QWeb Template ─────────────────────────────────────────── -->
+    <template id="report_vehicle_cost_detail_document">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+
+                    <!-- ── Page Header ── -->
+                    <div class="text-center mb-4">
+                        <h2 style="color: #1a6496; margin-bottom:4px;">
+                            Vehicle Cost Detail Report
+                        </h2>
+                        <p class="text-muted" style="font-size:12px;">
+                            Spare Parts &#x2022; Maintenance &#x2022; Log Sheet Rent &#x2022; Fuel
+                        </p>
+                    </div>
+
+                    <!-- ── Summary KPI Row ── -->
+                    <t t-set="total_wo"    t-value="sum(docs.mapped('work_order_spare_parts_cost'))"/>
+                    <t t-set="total_maint" t-value="sum(docs.mapped('maintenance_work_order_cost'))"/>
+                    <t t-set="total_log"   t-value="sum(docs.mapped('log_sheet_rent_cost'))"/>
+                    <t t-set="total_fuel"  t-value="sum(docs.mapped('fuel_cost'))"/>
+                    <t t-set="grand_total" t-value="sum(docs.mapped('total_cost'))"/>
+
+                    <table class="table table-sm table-bordered mb-4"
+                           style="font-size:12px; background:#f8f9fa;">
+                        <thead style="background:#1a6496; color:white;">
+                            <tr>
+                                <th class="text-center">Spare Parts Cost</th>
+                                <th class="text-center">Maintenance Cost</th>
+                                <th class="text-center">Log Sheet Rent</th>
+                                <th class="text-center">Fuel Cost</th>
+                                <th class="text-center font-weight-bold">Grand Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="text-right">
+                                    <t t-out="'{:,.2f}'.format(total_wo)"/>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.2f}'.format(total_maint)"/>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.2f}'.format(total_log)"/>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.2f}'.format(total_fuel)"/>
+                                </td>
+                                <td class="text-right font-weight-bold"
+                                    style="background:#e8f4ff;">
+                                    <t t-out="'{:,.2f}'.format(grand_total)"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- ── Detail Table ── -->
+                    <table class="table table-sm table-bordered table-striped"
+                           style="font-size:11px;">
+                        <thead style="background:#2c7bb6; color:white;">
+                            <tr>
+                                <th>Date</th>
+                                <th>Vehicle</th>
+                                <th>Plate</th>
+                                <th>Category</th>
+                                <th>Project</th>
+                                <th class="text-right">Spare Parts</th>
+                                <th class="text-right">Maintenance</th>
+                                <th class="text-right">Log Rent</th>
+                                <th class="text-right">Fuel (L)</th>
+                                <th class="text-right">Fuel Cost</th>
+                                <th class="text-right">Dist (km)</th>
+                                <th class="text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="docs" t-as="rec">
+                                <tr>
+                                    <td>
+                                        <t t-out="rec.date and rec.date.strftime('%d/%m/%Y') or ''"/>
+                                    </td>
+                                    <td>
+                                        <t t-out="rec.vehicle_id.name or ''"/>
+                                    </td>
+                                    <td>
+                                        <t t-out="rec.license_plate or ''"/>
+                                    </td>
+                                    <td>
+                                        <t t-out="rec.category_id.name or ''"/>
+                                    </td>
+                                    <td>
+                                        <t t-out="rec.project_id.name or ''"/>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-out="'{:,.2f}'.format(rec.work_order_spare_parts_cost)"/>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-out="'{:,.2f}'.format(rec.maintenance_work_order_cost)"/>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-out="'{:,.2f}'.format(rec.log_sheet_rent_cost)"/>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-out="'{:.1f}'.format(rec.fuel_quantity)"/>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-out="'{:,.2f}'.format(rec.fuel_cost)"/>
+                                    </td>
+                                    <td class="text-right">
+                                        <t t-out="'{:,.1f}'.format(rec.distance_travelled)"/>
+                                    </td>
+                                    <td class="text-right font-weight-bold">
+                                        <t t-out="'{:,.2f}'.format(rec.total_cost)"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot style="background:#e8f4ff; font-weight:bold;">
+                            <tr>
+                                <td colspan="5" class="text-right">
+                                    <strong>Total</strong>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.2f}'.format(total_wo)"/>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.2f}'.format(total_maint)"/>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.2f}'.format(total_log)"/>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.1f}'.format(sum(docs.mapped('fuel_quantity')))"/>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.2f}'.format(total_fuel)"/>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.1f}'.format(sum(docs.mapped('distance_travelled')))"/>
+                                </td>
+                                <td class="text-right">
+                                    <t t-out="'{:,.2f}'.format(grand_total)"/>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <!-- ── Footer note ── -->
+                    <p style="font-size:10px; color:#888; margin-top:12px;">
+                        Generated on
+                        <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d %b %Y %H:%M')"/>
+                        &#x2022; All amounts in company currency.
+                    </p>
+
+                </div>
+            </t>
+        </t>
+    </template>
+
+</odoo>
