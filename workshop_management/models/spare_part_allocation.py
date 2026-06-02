@@ -96,16 +96,13 @@ class SparePartAllocation(models.Model):
         for rec in self:
             rec.journal_posted = bool(rec.move_id and rec.move_id.state == 'posted')
 
-    @api.depends('line_ids.qty', 'line_ids.product_id',
-                 'line_ids.product_id.standard_price')
+    @api.depends('line_ids.qty', 'line_ids.unit_price', 'line_ids.subtotal')
     def _compute_totals(self):
         for rec in self:
             rec.total_qty = sum(rec.line_ids.mapped('qty'))
-            rec.total_value = sum(
-                line.qty * (line.product_id.standard_price or 0)
-                for line in rec.line_ids
-                if line.product_id
-            )
+            # Use unit_price (plain Float) instead of product.standard_price
+            # (jsonb in Odoo 18) to avoid type errors
+            rec.total_value = sum(rec.line_ids.mapped('subtotal'))
 
     # ─────────────────────────────────────────────
     # SEQUENCE
@@ -366,8 +363,9 @@ class SparePartAllocationLine(models.Model):
         'uom.uom', related='product_id.uom_id', store=True,
     )
     unit_price = fields.Float(
-        related='product_id.standard_price',
-        string='Unit Cost', store=True,
+        string='Unit Cost',
+        digits='Product Price',
+        help='Auto-filled from product cost price.',
     )
     subtotal = fields.Float(
         compute='_compute_subtotal', store=True, string='Subtotal',
@@ -376,4 +374,13 @@ class SparePartAllocationLine(models.Model):
     @api.depends('qty', 'unit_price')
     def _compute_subtotal(self):
         for line in self:
-            line.subtotal = line.qty * line.unit_price
+            line.subtotal = line.qty * (line.unit_price or 0.0)
+
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        """Auto-fill unit_price from product standard_price via ORM."""
+        for line in self:
+            if line.product_id:
+                # Use ORM to read standard_price — handles company-dependent
+                # jsonb field correctly without direct DB column access
+                line.unit_price = line.product_id.standard_price or 0.0
