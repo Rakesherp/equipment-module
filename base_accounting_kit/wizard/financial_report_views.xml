@@ -30,13 +30,13 @@
                     <field name="fleet_project_id"
                            options="{'no_create': True, 'no_open': True}"
                            placeholder="All Projects"/>
-                    <field name="fleet_ref_project_id"
-                           options="{'no_create': True, 'no_open': True}"
-                           placeholder="All Ref Projects"/>
+<!--                    <field name="fleet_ref_project_id"-->
+<!--                           options="{'no_create': True, 'no_open': True}"-->
+<!--                           placeholder="All Ref Projects"/>-->
                     <field name="fleet_asset"
                            placeholder="e.g. TN59CM205"/>
-                    <field name="fleet_ref_asset"
-                           placeholder="e.g. TN59CM205"/>
+<!--                    <field name="fleet_ref_asset"-->
+<!--                           placeholder="e.g. TN59CM205"/>-->
                 </group>
 
                 <footer>
