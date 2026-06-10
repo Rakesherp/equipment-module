@@ -1,24 +1,4 @@
 # -*- coding: utf-8 -*-
-################################################################################
-#
-#    Cybrosys Technologies Pvt. Ltd.
-#
-#    Copyright (C) 2024-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
-#    Author: Bhagyadev KP (<https://www.cybrosys.com>)
-#
-#    You can modify it under the terms of the GNU LESSER
-#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
-#
-#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
-#    (LGPL v3) along with this program.
-#    If not, see <http://www.gnu.org/licenses/>.
-#
-################################################################################
 import io
 import json
 import calendar
@@ -30,44 +10,38 @@ from odoo.tools import date_utils
 
 
 class AccountGeneralLedger(models.TransientModel):
-    """For creating General Ledger report"""
+    """General Ledger report with fleet dimension filters"""
     _name = 'account.general.ledger'
     _description = 'General Ledger Report'
 
     @api.model
     def view_report(self, option, tag):
-        """
-        Retrieve partner ledger report data based on options and tags.
-
-        :param option: The options to filter the report data.
-        :type option: str
-
-        :param tag: The tag to filter the report data.
-        :type tag: str
-
-        :return: A dictionary containing the partner ledger report data.
-        :rtype: dict
-        """
+        """Initial load — all posted entries."""
         account_dict = {}
         account_totals = {}
         move_line_ids = self.env['account.move.line'].search(
             [('parent_state', '=', 'posted')])
         account_ids = move_line_ids.mapped('account_id')
-        account_dict['journal_ids'] = self.env['account.journal'].search_read(
-            [], ['name'])
+        account_dict['journal_ids'] = self.env[
+            'account.journal'].search_read([], ['name'])
         account_dict['analytic_ids'] = self.env[
-            'account.analytic.account'].search_read(
-            [], ['name'])
+            'account.analytic.account'].search_read([], ['name'])
+        account_dict['project_ids'] = self.env[
+            'project.project'].search_read([], ['name'])
+        # Distinct license plates for Asset / Ref Asset dropdowns
+        account_dict['fleet_asset_list'] = self._get_fleet_asset_list()
+        account_dict['fleet_ref_asset_list'] = self._get_fleet_ref_asset_list()
+
         for account in account_ids:
             move_line_id = move_line_ids.filtered(
                 lambda x: x.account_id == account)
-            move_line_list = []
-            for move_line in move_line_id:
-                move_line_data = move_line.read(
-                    ['date', 'name', 'move_name', 'debit', 'credit',
-                     'partner_id', 'account_id', 'journal_id', 'move_id',
-                     'analytic_line_ids','fleet_asset','fleet_ref_asset','fleet_project_id','fleet_ref_project_id'])
-                move_line_list.append(move_line_data)
+            move_line_list = [move_line.read(
+                ['date', 'name', 'move_name', 'debit', 'credit',
+                 'partner_id', 'account_id', 'journal_id', 'move_id',
+                 'analytic_line_ids',
+                 'fleet_asset', 'fleet_ref_asset',
+                 'fleet_project_id', 'fleet_ref_project_id'])
+                for move_line in move_line_id]
             account_dict[account.display_name] = move_line_list
             currency_id = self.env.company.currency_id.symbol
             account_totals[account.display_name] = {
@@ -79,60 +53,63 @@ class AccountGeneralLedger(models.TransientModel):
         return account_dict
 
     @api.model
+    def _get_fleet_asset_list(self):
+        """Distinct fleet_asset (license plate) values — for Asset dropdown."""
+        self.env.cr.execute("""
+            SELECT DISTINCT fleet_asset
+            FROM account_move_line
+            WHERE fleet_asset IS NOT NULL AND fleet_asset != ''
+            ORDER BY fleet_asset
+        """)
+        return [r[0] for r in self.env.cr.fetchall()]
+
+    @api.model
+    def _get_fleet_ref_asset_list(self):
+        """Distinct fleet_ref_asset values — for Ref Asset dropdown."""
+        self.env.cr.execute("""
+            SELECT DISTINCT fleet_ref_asset
+            FROM account_move_line
+            WHERE fleet_ref_asset IS NOT NULL AND fleet_ref_asset != ''
+            ORDER BY fleet_ref_asset
+        """)
+        return [r[0] for r in self.env.cr.fetchall()]
+
+    @api.model
     def get_filter_values(self, journal_id, date_range, options, analytic,
-                          method, project_ids=False,):
+                          method, fleet_filters=None):
         """
-        Retrieve filtered values for the partner ledger report.
-
-        :param journal_id: The journal IDs to filter the report data.
-        :type journal_id: list
-
-        :param date_range: The date range option to filter the report data.
-        :type date_range: str or dict
-
-        :param options: The additional options to filter the report data.
-        :type options: dict
-
-        :param method: Find the method
-        :type options: dict
-
-        :param analytic: The analytic IDs to filter the report data.
-        :type analytic: list
-
-        :return: A dictionary containing the filtered values for the partner
-        ledger report.
-        :rtype: dict
+        Filtered data for the GL report.
+        fleet_filters keys (all optional):
+          fleet_project_id, fleet_ref_project_id — integer IDs
+          fleet_asset, fleet_ref_asset            — exact license plate string
         """
         account_dict = {}
         account_totals = {}
         today = fields.Date.today()
         quarter_start, quarter_end = date_utils.get_quarter(today)
-        previous_quarter_start = quarter_start - relativedelta(months=3)
-        previous_quarter_end = quarter_start - relativedelta(days=1)
-        if options == {}:
-            options = None
-        if options is None:
+        prev_q_start = quarter_start - relativedelta(months=3)
+        prev_q_end = quarter_start - relativedelta(days=1)
+
+        if not options:
             option_domain = ['posted']
         elif 'draft' in options:
             option_domain = ['posted', 'draft']
-        domain = [('journal_id', 'in', journal_id),
-                  ('parent_state', 'in', option_domain), ] if journal_id else [
-            ('parent_state', 'in', option_domain), ]
-        if method == {}:
-            method = None
-        if method is not None and 'cash' in method:
+        else:
+            option_domain = ['posted']
+
+        domain = ([('journal_id', 'in', journal_id),
+                   ('parent_state', 'in', option_domain)]
+                  if journal_id
+                  else [('parent_state', 'in', option_domain)])
+
+        if method and 'cash' in method:
             domain += [('journal_id', 'in',
-                        self.env.company.tax_cash_basis_journal_id.ids), ]
+                        self.env.company.tax_cash_basis_journal_id.ids)]
         if analytic:
-            analytic_line = self.env['account.analytic.line'].search(
+            al = self.env['account.analytic.line'].search(
                 [('account_id', 'in', analytic)]).mapped('id')
-            domain += [('analytic_line_ids', 'in', analytic_line)]
-        if project_ids:
-            domain += [
-                '|',
-                ('fleet_project_id', 'in', project_ids),
-                ('fleet_ref_project_id', 'in', project_ids),
-            ]
+            domain += [('analytic_line_ids', 'in', al)]
+
         if date_range:
             if date_range == 'month':
                 domain += [('date', '>=', today.replace(day=1)),
@@ -144,56 +121,69 @@ class AccountGeneralLedger(models.TransientModel):
                 domain += [('date', '>=', quarter_start),
                            ('date', '<=', quarter_end)]
             elif date_range == 'last-month':
-                last_month_start = today.replace(day=1) - relativedelta(
-                    months=1)
-                last_month_end = last_month_start + relativedelta(
-                    day=calendar.monthrange(last_month_start.year,
-                                            last_month_start.month)[
-                        1])
-                domain += [('date', '>=', last_month_start),
-                           ('date', '<=', last_month_end)]
+                lms = today.replace(day=1) - relativedelta(months=1)
+                lme = lms + relativedelta(
+                    day=calendar.monthrange(lms.year, lms.month)[1])
+                domain += [('date', '>=', lms), ('date', '<=', lme)]
             elif date_range == 'last-year':
-                last_year_start = today.replace(month=1,
-                                                day=1) - relativedelta(years=1)
-                last_year_end = last_year_start.replace(month=12, day=31)
-                domain += [('date', '>=', last_year_start),
-                           ('date', '<=', last_year_end)]
+                lys = today.replace(month=1, day=1) - relativedelta(years=1)
+                lye = lys.replace(month=12, day=31)
+                domain += [('date', '>=', lys), ('date', '<=', lye)]
             elif date_range == 'last-quarter':
-                domain += [('date', '>=', previous_quarter_start),
-                           ('date', '<=', previous_quarter_end)]
-            elif 'start_date' in date_range and 'end_date' in date_range:
-                start_date = datetime.strptime(date_range['start_date'],
-                                               '%Y-%m-%d').date()
-                end_date = datetime.strptime(date_range['end_date'],
-                                             '%Y-%m-%d').date()
-                domain += [('date', '>=', start_date),
-                           ('date', '<=', end_date)]
-            elif 'start_date' in date_range:
-                start_date = datetime.strptime(date_range['start_date'],
-                                               '%Y-%m-%d').date()
-                domain += [('date', '>=', start_date)]
-            elif 'end_date' in date_range:
-                end_date = datetime.strptime(date_range['end_date'],
-                                             '%Y-%m-%d').date()
-                domain += [('date', '<=', end_date)]
+                domain += [('date', '>=', prev_q_start),
+                           ('date', '<=', prev_q_end)]
+            elif isinstance(date_range, dict):
+                if 'start_date' in date_range and 'end_date' in date_range:
+                    domain += [('date', '>=',
+                                datetime.strptime(date_range['start_date'],
+                                                  '%Y-%m-%d').date()),
+                               ('date', '<=',
+                                datetime.strptime(date_range['end_date'],
+                                                  '%Y-%m-%d').date())]
+                elif 'start_date' in date_range:
+                    domain += [('date', '>=',
+                                datetime.strptime(date_range['start_date'],
+                                                  '%Y-%m-%d').date())]
+                elif 'end_date' in date_range:
+                    domain += [('date', '<=',
+                                datetime.strptime(date_range['end_date'],
+                                                  '%Y-%m-%d').date())]
+
+        # Fleet filters
+        if fleet_filters:
+            if fleet_filters.get('fleet_project_id'):
+                domain += [('fleet_project_id', '=',
+                             int(fleet_filters['fleet_project_id']))]
+            if fleet_filters.get('fleet_ref_project_id'):
+                domain += [('fleet_ref_project_id', '=',
+                             int(fleet_filters['fleet_ref_project_id']))]
+            if fleet_filters.get('fleet_asset'):
+                domain += [('fleet_asset', '=', fleet_filters['fleet_asset'])]
+            if fleet_filters.get('fleet_ref_asset'):
+                domain += [('fleet_ref_asset', '=',
+                             fleet_filters['fleet_ref_asset'])]
+
         move_line_ids = self.env['account.move.line'].search(domain)
         account_ids = move_line_ids.mapped('account_id')
-        account_dict['journal_ids'] = self.env['account.journal'].search_read(
-            [], ['name'])
+        account_dict['journal_ids'] = self.env[
+            'account.journal'].search_read([], ['name'])
         account_dict['analytic_ids'] = self.env[
-            'account.analytic.account'].search_read(
-            [], ['name'])
-        account_dict['project_ids'] = self.env['project.project'].search_read([], ['name'])
+            'account.analytic.account'].search_read([], ['name'])
+        account_dict['project_ids'] = self.env[
+            'project.project'].search_read([], ['name'])
+        account_dict['fleet_asset_list'] = self._get_fleet_asset_list()
+        account_dict['fleet_ref_asset_list'] = self._get_fleet_ref_asset_list()
+
         for account in account_ids:
             move_line_id = move_line_ids.filtered(
                 lambda x: x.account_id == account)
-            move_line_list = []
-            for move_line in move_line_id:
-                move_line_data = move_line.read(
-                    ['date', 'name', 'move_name', 'debit', 'credit',
-                     'partner_id', 'account_id', 'journal_id', 'move_id',
-                     'analytic_line_ids','fleet_asset','fleet_ref_asset','fleet_project_id','fleet_ref_project_id'])
-                move_line_list.append(move_line_data)
+            move_line_list = [move_line.read(
+                ['date', 'name', 'move_name', 'debit', 'credit',
+                 'partner_id', 'account_id', 'journal_id', 'move_id',
+                 'analytic_line_ids',
+                 'fleet_asset', 'fleet_ref_asset',
+                 'fleet_project_id', 'fleet_ref_project_id'])
+                for move_line in move_line_id]
             account_dict[account.display_name] = move_line_list
             currency_id = self.env.company.currency_id.symbol
             total_debit = round(sum(move_line_id.mapped('debit')), 2)
@@ -210,130 +200,98 @@ class AccountGeneralLedger(models.TransientModel):
 
     @api.model
     def get_xlsx_report(self, data, response, report_name, report_action):
-        """
-        Generate an XLSX report based on the provided data and write it to the
-        response stream.
-
-        :param data: The data used to generate the report.
-        :type data: str (JSON format)
-
-        :param response: The response object to write the generated report to.
-        :type response: werkzeug.wrappers.Response
-
-        :param report_name: The name of the report.
-        :type report_name: str
-        """
         data = json.loads(data)
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
-        start_date = data['filters']['start_date'] if \
-            data['filters']['start_date'] else ''
-        end_date = data['filters']['end_date'] if \
-            data['filters']['end_date'] else ''
+        start_date = data['filters'].get('start_date') or ''
+        end_date = data['filters'].get('end_date') or ''
         sheet = workbook.add_worksheet()
-        head = workbook.add_format(
-            {'align': 'center', 'bold': True, 'font_size': '15px'})
+        head = workbook.add_format({'align': 'center', 'bold': True, 'font_size': '15px'})
         sub_heading = workbook.add_format(
             {'align': 'center', 'bold': True, 'font_size': '10px',
-             'border': 1, 'bg_color': '#D3D3D3',
-             'border_color': 'black'})
+             'border': 1, 'bg_color': '#D3D3D3', 'border_color': 'black'})
         filter_head = workbook.add_format(
             {'align': 'center', 'bold': True, 'font_size': '10px',
-             'border': 1, 'bg_color': '#D3D3D3',
-             'border_color': 'black'})
+             'border': 1, 'bg_color': '#D3D3D3', 'border_color': 'black'})
         filter_body = workbook.add_format(
             {'align': 'center', 'bold': True, 'font_size': '10px'})
-        side_heading_sub = workbook.add_format(
-            {'align': 'left', 'bold': True, 'font_size': '10px',
-             'border': 1,
-             'border_color': 'black'})
-        side_heading_sub.set_indent(1)
         txt_name = workbook.add_format({'font_size': '10px', 'border': 1})
         txt_name.set_indent(2)
-        sheet.set_column(0, 0, 30)
-        sheet.set_column(1, 1, 20)
-        sheet.set_column(2, 2, 15)
-        sheet.set_column(3, 3, 15)
+        for i, w in enumerate([30,20,15,15,18,18,18,18]):
+            sheet.set_column(i, i, w)
         col = 0
         sheet.write('A1:b1', report_name, head)
-        sheet.write('B3:b4', 'Date Range', filter_head)
-        sheet.write('B4:b4', 'Journals', filter_head)
-        sheet.write('B5:b4', 'Analytic', filter_head)
-        sheet.write('B6:b4', 'Options', filter_head)
+        sheet.write('B3', 'Date Range', filter_head)
+        sheet.write('B4', 'Journals', filter_head)
+        sheet.write('B5', 'Analytic', filter_head)
+        sheet.write('B6', 'Options', filter_head)
+        sheet.write('B7', 'Asset', filter_head)
+        sheet.write('B8', 'Ref Asset', filter_head)
+        sheet.write('B9', 'Project', filter_head)
+        sheet.write('B10', 'Ref Project', filter_head)
         if start_date or end_date:
-            sheet.merge_range('C3:G3', f"{start_date} to {end_date}",
-                              filter_body)
-        if data['filters']['journal']:
-            display_names = [journal for
-                             journal in data['filters']['journal']]
-            display_names_str = ', '.join(display_names)
-            sheet.merge_range('C4:G4', display_names_str, filter_body)
-        if data['filters']['analytic']:
-            display_names = [analytic for
-                             analytic in data['filters']['analytic']]
-            account_keys_str = ', '.join(display_names)
-            sheet.merge_range('C5:G5', account_keys_str, filter_body)
-        if data['filters']['options']:
-            option_keys = list(data['filters']['options'].keys())
-            option_keys_str = ', '.join(option_keys)
-            sheet.merge_range('C6:G6', option_keys_str, filter_body)
-        if data:
-            if report_action == 'dynamic_accounts_report.action_general_ledger':
-                sheet.write(8, col, ' ', sub_heading)
-                sheet.write(8, col + 1, 'Date', sub_heading)
-                sheet.merge_range('C9:E9', 'Communication', sub_heading)
-                sheet.merge_range('F9:G9', 'Partner', sub_heading)
-                sheet.merge_range('H9:I9', 'Debit', sub_heading)
-                sheet.merge_range('J9:K9', 'Credit', sub_heading)
-                sheet.merge_range('L9:M9', 'Balance', sub_heading)
-                row = 8
-                if data['account']:
-                    for account in data['account']:
-                        row += 1
-                        sheet.write(row, col, account, txt_name)
-                        sheet.write(row, col + 1, ' ', txt_name)
-                        sheet.merge_range(row, col + 2, row, col + 4, ' ', txt_name)
-                        sheet.merge_range(row, col + 5, row, col + 6, ' ',
-                                          txt_name)
-                        sheet.merge_range(row, col + 7, row, col + 8,
-                                          data['total'][account]['total_debit_display'],
-                                          txt_name)
-                        sheet.merge_range(row, col + 9, row, col + 10,
-                                          data['total'][account]['total_credit_display'],
-                                          txt_name)
-                        sheet.merge_range(row, col + 11, row, col + 12,
-                                          data['total'][account]['balance_display'],
-                                          txt_name)
-                        for rec in data['data'][account]:
-                            row += 1
-                            partner = rec[0]['partner_id']
-                            name = partner[1] if partner else None
-                            sheet.write(row, col, rec[0]['move_name'], txt_name)
-                            sheet.write(row, col + 1, rec[0]['date'], txt_name)
-                            sheet.merge_range(row, col + 2, row, col + 4,
-                                              rec[0]['name'], txt_name)
-                            sheet.merge_range(row, col + 5, row, col + 6, name,
-                                              txt_name)
-                            sheet.merge_range(row, col + 7, row, col + 8,
-                                              rec[0]['debit'],
-                                              txt_name)
-                            sheet.merge_range(row, col + 9, row, col + 10,
-                                              rec[0]['credit'], txt_name)
-                            sheet.merge_range(row, col + 11, row, col + 12, ' ',
-                                              txt_name)
+            sheet.merge_range('C3:G3', f"{start_date} to {end_date}", filter_body)
+        if data['filters'].get('journal'):
+            sheet.merge_range('C4:G4', ', '.join(data['filters']['journal']), filter_body)
+        if data['filters'].get('analytic'):
+            sheet.merge_range('C5:G5', ', '.join(data['filters']['analytic']), filter_body)
+        if data['filters'].get('options'):
+            sheet.merge_range('C6:G6', ', '.join(data['filters']['options'].keys()), filter_body)
+        if data['filters'].get('fleet_asset'):
+            sheet.merge_range('C7:G7', data['filters']['fleet_asset'], filter_body)
+        if data['filters'].get('fleet_ref_asset'):
+            sheet.merge_range('C8:G8', data['filters']['fleet_ref_asset'], filter_body)
+        if data['filters'].get('fleet_project'):
+            sheet.merge_range('C9:G9', data['filters']['fleet_project'], filter_body)
+        if data['filters'].get('fleet_ref_project'):
+            sheet.merge_range('C10:G10', data['filters']['fleet_ref_project'], filter_body)
+        if data and report_action == 'dynamic_accounts_report.action_general_ledger':
+            row = 11
+            sheet.write(row, col, ' ', sub_heading)
+            sheet.write(row, col + 1, 'Date', sub_heading)
+            sheet.merge_range(row, col+2, row, col+4, 'Communication', sub_heading)
+            sheet.merge_range(row, col+5, row, col+6, 'Partner', sub_heading)
+            sheet.write(row, col+7, 'Asset', sub_heading)
+            sheet.write(row, col+8, 'Ref Asset', sub_heading)
+            sheet.write(row, col+9, 'Project', sub_heading)
+            sheet.write(row, col+10, 'Ref Project', sub_heading)
+            sheet.merge_range(row, col+11, row, col+12, 'Debit', sub_heading)
+            sheet.merge_range(row, col+13, row, col+14, 'Credit', sub_heading)
+            sheet.merge_range(row, col+15, row, col+16, 'Balance', sub_heading)
+            if data.get('account'):
+                for account in data['account']:
                     row += 1
-                    sheet.merge_range(row, col, row, col + 6, 'Total',
-                                      filter_head)
-                    sheet.merge_range(row, col + 7, row, col + 8,
-                                      data['grand_total']['total_debit_display'],
-                                      filter_head)
-                    sheet.merge_range(row, col + 9, row, col + 10,
-                                      data['grand_total']['total_credit_display'],
-                                      filter_head)
-                    sheet.merge_range(row, col + 11, row, col + 12,
-                                      float(data['grand_total']['total_debit']) -
-                                      float(data['grand_total']['total_credit']),
-                                      filter_head)
+                    sheet.write(row, col, account, txt_name)
+                    for c in range(1, 17):
+                        try:
+                            sheet.write(row, col+c, ' ', txt_name)
+                        except Exception:
+                            pass
+                    for rec in data['data'][account]:
+                        row += 1
+                        partner = rec[0].get('partner_id')
+                        proj = rec[0].get('fleet_project_id')
+                        ref_proj = rec[0].get('fleet_ref_project_id')
+                        sheet.write(row, col, rec[0].get('move_name', ''), txt_name)
+                        sheet.write(row, col+1, str(rec[0].get('date', '')), txt_name)
+                        sheet.merge_range(row, col+2, row, col+4, rec[0].get('name', ''), txt_name)
+                        sheet.merge_range(row, col+5, row, col+6, partner[1] if partner else '', txt_name)
+                        sheet.write(row, col+7, rec[0].get('fleet_asset') or '', txt_name)
+                        sheet.write(row, col+8, rec[0].get('fleet_ref_asset') or '', txt_name)
+                        sheet.write(row, col+9, proj[1] if proj else '', txt_name)
+                        sheet.write(row, col+10, ref_proj[1] if ref_proj else '', txt_name)
+                        sheet.merge_range(row, col+11, row, col+12, rec[0].get('debit', 0), txt_name)
+                        sheet.merge_range(row, col+13, row, col+14, rec[0].get('credit', 0), txt_name)
+                        sheet.merge_range(row, col+15, row, col+16, ' ', txt_name)
+                row += 1
+                sheet.merge_range(row, col, row, col+10, 'Total', filter_head)
+                sheet.merge_range(row, col+11, row, col+12,
+                                  data['grand_total']['total_debit_display'], filter_head)
+                sheet.merge_range(row, col+13, row, col+14,
+                                  data['grand_total']['total_credit_display'], filter_head)
+                sheet.merge_range(row, col+15, row, col+16,
+                                  float(data['grand_total']['total_debit']) -
+                                  float(data['grand_total']['total_credit']), filter_head)
         workbook.close()
         output.seek(0)
         response.stream.write(output.read())

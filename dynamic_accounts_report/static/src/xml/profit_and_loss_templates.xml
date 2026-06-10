@@ -288,10 +288,118 @@
                                     </div>
                                 </div>
                             </div>
+                            <!-- ── Fleet Filters ──────────────────────── -->
+                            <div class="fleet_filter">
+                                <a type="button" class="dropdown-toggle"
+                                   data-bs-toggle="dropdown">
+                                    <span class="fa fa-truck" role="img" aria-label="Fleet"/>
+                                    Fleet
+                                    <t t-if="state.fleet_project_id or state.fleet_ref_project_id or state.fleet_asset or state.fleet_ref_asset">
+                                        <span class="badge bg-primary ms-1" style="font-size:10px;">Active</span>
+                                    </t>
+                                </a>
+                                <div class="dropdown-menu p-3" role="menu"
+                                     style="min-width:300px;"
+                                     data-bs-auto-close="outside">
+
+                                    <!-- Project -->
+                                    <div class="mb-2">
+                                        <label class="form-label fw-bold mb-1" style="font-size:12px;">Project</label>
+                                        <select class="form-select form-select-sm"
+                                                name="fleet_project_id"
+                                                t-on-change="apply_fleet_filter">
+                                            <option value="">All Projects</option>
+                                            <t t-if="state.filter_data['projects']">
+                                                <t t-foreach="state.filter_data['projects']"
+                                                   t-as="proj" t-key="proj.id">
+                                                    <option t-att-value="proj.id"
+                                                            t-att-selected="state.fleet_project_id == proj.id">
+                                                        <t t-esc="proj.name"/>
+                                                    </option>
+                                                </t>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <!-- Ref Project -->
+                                    <div class="mb-2">
+                                        <label class="form-label fw-bold mb-1" style="font-size:12px;">Ref Project</label>
+                                        <select class="form-select form-select-sm"
+                                                name="fleet_ref_project_id"
+                                                t-on-change="apply_fleet_filter">
+                                            <option value="">All Ref Projects</option>
+                                            <t t-if="state.filter_data['projects']">
+                                                <t t-foreach="state.filter_data['projects']"
+                                                   t-as="proj" t-key="proj.id">
+                                                    <option t-att-value="proj.id"
+                                                            t-att-selected="state.fleet_ref_project_id == proj.id">
+                                                        <t t-esc="proj.name"/>
+                                                    </option>
+                                                </t>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <!-- Asset — select from distinct license plates -->
+                                    <div class="mb-2">
+                                        <label class="form-label fw-bold mb-1" style="font-size:12px;">Asset (License Plate)</label>
+                                        <select class="form-select form-select-sm"
+                                                name="fleet_asset"
+                                                t-on-change="apply_fleet_filter">
+                                            <option value="">All Assets</option>
+                                            <t t-if="state.filter_data['fleet_asset_list']">
+                                                <t t-foreach="state.filter_data['fleet_asset_list']"
+                                                   t-as="plate" t-key="plate">
+                                                    <option t-att-value="plate"
+                                                            t-att-selected="state.fleet_asset == plate">
+                                                        <t t-esc="plate"/>
+                                                    </option>
+                                                </t>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <!-- Ref Asset — select from distinct license plates -->
+                                    <div class="mb-2">
+                                        <label class="form-label fw-bold mb-1" style="font-size:12px;">Ref Asset (License Plate)</label>
+                                        <select class="form-select form-select-sm"
+                                                name="fleet_ref_asset"
+                                                t-on-change="apply_fleet_filter">
+                                            <option value="">All Ref Assets</option>
+                                            <t t-if="state.filter_data['fleet_ref_asset_list']">
+                                                <t t-foreach="state.filter_data['fleet_ref_asset_list']"
+                                                   t-as="plate" t-key="plate">
+                                                    <option t-att-value="plate"
+                                                            t-att-selected="state.fleet_ref_asset == plate">
+                                                        <t t-esc="plate"/>
+                                                    </option>
+                                                </t>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <button class="btn btn-sm btn-outline-secondary w-100"
+                                            type="button"
+                                            t-on-click="clear_fleet_filters">
+                                        Clear Fleet Filters
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- ── END Fleet Filters ── -->
                         </t>
                     </div>
                 </div>
             </div>
+            <!-- Active fleet filter summary -->
+            <t t-if="state.fleet_project_id or state.fleet_ref_project_id or state.fleet_asset or state.fleet_ref_asset">
+                <div class="alert alert-info py-1 px-3 mx-2" style="font-size:12px;">
+                    <strong>Fleet Filters:</strong>
+                    <t t-if="state.fleet_asset"> Asset = <strong><t t-esc="state.fleet_asset"/></strong></t>
+                    <t t-if="state.fleet_ref_asset"> | Ref Asset = <strong><t t-esc="state.fleet_ref_asset"/></strong></t>
+                    <t t-if="state.fleet_project_name"> | Project = <strong><t t-esc="state.fleet_project_name"/></strong></t>
+                    <t t-if="state.fleet_ref_project_name"> | Ref Project = <strong><t t-esc="state.fleet_ref_project_name"/></strong></t>
+                </div>
+            </t>
             <br/>
             <div>
                 <div class="table_view_dfr" style="height: 650px; overflow-y: scroll;">

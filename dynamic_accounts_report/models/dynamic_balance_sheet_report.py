@@ -54,6 +54,17 @@ class ProfitLossReport(models.TransientModel):
     date_from = fields.Date(string="Start date",
                             help="Specify the start date.")
     date_to = fields.Date(string="End date", help="Specify the end date.")
+    # Fleet filter fields
+    fleet_project_id = fields.Many2one(
+        'project.project', string='Fleet Project',
+        help='Filter report by fleet_project_id on journal lines.')
+    fleet_ref_project_id = fields.Many2one(
+        'project.project', string='Fleet Ref Project',
+        help='Filter report by fleet_ref_project_id on journal lines.')
+    fleet_asset = fields.Char(string='Fleet Asset (License Plate)',
+        help='Filter by vehicle license plate (fleet_asset).')
+    fleet_ref_asset = fields.Char(string='Fleet Ref Asset (License Plate)',
+        help='Filter by ref vehicle license plate (fleet_ref_asset).')
 
     @api.model_create_multi
     def create(self, vals):
@@ -125,6 +136,18 @@ class ProfitLossReport(models.TransientModel):
                                                                      a: not financial_report_id.date_from or a.date >= financial_report_id.date_from)
                 account_move_lines = account_move_lines.filtered(lambda
                                                                      a: not financial_report_id.date_to or a.date <= financial_report_id.date_to)
+                if financial_report_id.fleet_project_id:
+                    account_move_lines = account_move_lines.filtered(
+                        lambda a: a.fleet_project_id == financial_report_id.fleet_project_id)
+                if financial_report_id.fleet_ref_project_id:
+                    account_move_lines = account_move_lines.filtered(
+                        lambda a: a.fleet_ref_project_id == financial_report_id.fleet_ref_project_id)
+                if financial_report_id.fleet_asset:
+                    account_move_lines = account_move_lines.filtered(
+                        lambda a: a.fleet_asset == financial_report_id.fleet_asset)
+                if financial_report_id.fleet_ref_asset:
+                    account_move_lines = account_move_lines.filtered(
+                        lambda a: a.fleet_ref_asset == financial_report_id.fleet_ref_asset)
                 account_entries = {}
                 for account_type in account_types.values():
                     account_entries[account_type] = self._get_entries(
@@ -222,6 +245,18 @@ class ProfitLossReport(models.TransientModel):
                                                                  a: not financial_report_id.date_from or a.date >= financial_report_id.date_from)
             account_move_lines = account_move_lines.filtered(lambda
                                                                  a: not financial_report_id.date_to or a.date <= financial_report_id.date_to)
+            if financial_report_id.fleet_project_id:
+                account_move_lines = account_move_lines.filtered(
+                    lambda a: a.fleet_project_id == financial_report_id.fleet_project_id)
+            if financial_report_id.fleet_ref_project_id:
+                account_move_lines = account_move_lines.filtered(
+                    lambda a: a.fleet_ref_project_id == financial_report_id.fleet_ref_project_id)
+            if financial_report_id.fleet_asset:
+                account_move_lines = account_move_lines.filtered(
+                    lambda a: a.fleet_asset == financial_report_id.fleet_asset)
+            if financial_report_id.fleet_ref_asset:
+                account_move_lines = account_move_lines.filtered(
+                    lambda a: a.fleet_ref_asset == financial_report_id.fleet_ref_asset)
             account_entries = {}
             for account_type in account_types.values():
                 account_entries[account_type] = self._get_entries(
@@ -390,6 +425,14 @@ class ProfitLossReport(models.TransientModel):
         if 'target' in vals:
             self.write({'target_move': vals['target']})
             filter.append({'target_move': self.target_move})
+        if 'fleet_project_id' in vals:
+            self.write({'fleet_project_id': int(vals['fleet_project_id']) if vals.get('fleet_project_id') else False})
+        if 'fleet_ref_project_id' in vals:
+            self.write({'fleet_ref_project_id': int(vals['fleet_ref_project_id']) if vals.get('fleet_ref_project_id') else False})
+        if 'fleet_asset' in vals:
+            self.write({'fleet_asset': vals['fleet_asset'] or False})
+        if 'fleet_ref_asset' in vals:
+            self.write({'fleet_ref_asset': vals['fleet_ref_asset'] or False})
         return filter
 
     def _get_filter_data(self):
@@ -410,10 +453,23 @@ class ProfitLossReport(models.TransientModel):
         analytic = [{'id': analytic.id, 'name': analytic.name} for analytic in
                     analytic_ids]
 
+        project_ids = self.env['project.project'].search([])
+        projects = [{'id': p.id, 'name': p.name} for p in project_ids]
+        self.env.cr.execute(
+            "SELECT DISTINCT fleet_asset FROM account_move_line "
+            "WHERE fleet_asset IS NOT NULL AND fleet_asset != '' ORDER BY fleet_asset")
+        fleet_asset_list = [r[0] for r in self.env.cr.fetchall()]
+        self.env.cr.execute(
+            "SELECT DISTINCT fleet_ref_asset FROM account_move_line "
+            "WHERE fleet_ref_asset IS NOT NULL AND fleet_ref_asset != '' ORDER BY fleet_ref_asset")
+        fleet_ref_asset_list = [r[0] for r in self.env.cr.fetchall()]
         filter = {
             'journal': journal,
             'account': account,
-            'analytic': analytic
+            'analytic': analytic,
+            'projects': projects,
+            'fleet_asset_list': fleet_asset_list,
+            'fleet_ref_asset_list': fleet_ref_asset_list,
         }
         return filter
 
