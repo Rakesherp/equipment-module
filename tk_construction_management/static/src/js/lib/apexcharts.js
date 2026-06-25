@@ -3,6 +3,9 @@
  * (c) 2018-2021 ApexCharts
  * Released under the MIT License.
  */
+/*
+commmmit msg
+*/
 (function (global, factory) {
   typeof exports === 'object' && typeof module !== 'undefined' ? module.exports = factory() :
   typeof define === 'function' && define.amd ? define(factory) :
