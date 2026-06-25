@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="job_order_view_form" model="ir.ui.view">
+            <field name="name">job.order.view.form</field>
+            <field name="model">job.order</field>
+            <field name="arch" type="xml">
+                <form create="false">
+                    <header>
+                        <field name="state" widget="statusbar"/>
+                        <field name="id" invisible="1"/>
+                        <field name="is_user" invisible="1"/>
+                        <field name="is_material_requisition" invisible="1"/>
+                        <button name="action_request_material" type="object" string="Material Request" class="btn btn-primary" invisible="not id or state != 'draft' or not is_material_requisition"/>
+                        <button name="action_in_progress" type="object" string="In Progress" class="btn btn-primary" invisible="state != 'material_arrive'" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                        <button name="action_in_progress" type="object" string="In Progress" class="btn btn-primary" invisible="is_material_requisition or state != 'draft'" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                        <button name="action_complete_work_order" type="object" string="Complete" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department" class="btn btn-primary" invisible="state != 'in_progress'"/>
+                        <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ['complete','cancel']" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button class="oe_stat_button" type="object" name="action_view_purchase_order" icon="fa-credit-card" invisible="po_count == 0">
+                                <field name="po_count" string='Purchase Order' widget="statinfo"/>
+                            </button>
+                            <button class="oe_stat_button" type="object" name="action_view_bills" icon="fa-money" invisible="bill_count == 0">
+                                <field name="bill_count" string='Bills' widget="statinfo"/>
+                            </button>
+                            <button class="oe_stat_button" type="object" name="action_view_delivery_order" icon="fa-truck" invisible="delivery_count == 0">
+                                <field name="delivery_count" string='Delivery Orders' widget="statinfo"/>
+                            </button>
+                        </div>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                        <h5>
+                            <field name="title" required="1" placeholder="Title"/>
+                        </h5>
+                        <br/>
+                        <group>
+                            <group string="Project Details">
+                                <field name="site_id" required="1" readonly="1" force_save="1"/>
+                                <field name="project_id" required="1" readonly="1" force_save="1"/>
+                                <field name="company_id" force_save="1" readonly="state in ['complete','cancel']"/>
+                                <field name="currency_id" invisible="1"/>
+                                <field name="warehouse_id"/>
+                            </group>
+                            <group string="Other Details">
+                                <field name="start_date" required="1" force_save="1" readonly="state in ['complete','cancel']"/>
+                                <field name="end_date" required="1" force_save="1" readonly="state in ['complete','cancel']"/>
+                                <field name="responsible_id" required="1" widget="many2one_avatar_user" force_save="1" readonly="state in ['complete','cancel']"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Work Type &amp; Phase">
+                                <field name="work_type_id" required="1" readonly="1" force_save="1"/>
+                                <field name="job_sheet_id" required="1" readonly="1" force_save="1"/>
+                            </group>
+                            <group string="Department Details">
+                                <field name="department_id" readonly="1" force_save="1"/>
+                                <field name="manager_ids" readonly="1" force_save="1" widget="many2many_tags"/>
+                                <field name="user_id" readonly="1" force_save="1"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Task Details">
+                                <group>
+                                    <group>
+                                        <field name="project_project_id"/>
+                                        <field name="task_name" required="1" placeholder="Task Title" force_save="1" readonly="state in ['complete','cancel']"/>
+                                        <field name="assignees_ids" widget="many2many_tags" reaquired="1" force_save="1" readonly="state in ['complete','cancel']"/>
+                                    </group>
+                                    <group>
+                                        <field name="task_id" readonly="1" force_save="1" invisible="not task_id"/>
+                                    </group>
+                                </group>
+                                <group>
+                                    <field name="task_desc" required="1" placeholder="Task Description" force_save="1" readonly="state in ['complete','cancel']"/>
+                                </group>
+                            </page>
+                            <page string="Required Materials" name="order_material">
+                                <div class="row" invisible="state in ['draft','material_request','cancel']">
+                                    <div class="col-6 text-start">
+                                        <button name="action_create_material_consume_order" type="object" invisible="state not in ['in_progress']" string="Create Consume Order" class="btn btn-primary" confirm="Are you sure you want to create consume order"/>
+                                    </div>
+                                    <div class="col-6 text-end">
+                                        <button class="btn btn-outline-dark" type="object" name="action_view_material_consume_order" invisible="state not in ['in_progress','complete']">
+                                            <span class="badge badge-dark border border-dark me-1">
+                                                <field name="material_consume_count" nolabel="1"/>
+                                            </span>
+                                            View Consume Orders
+                                        </button>
+                                    </div>
+                                </div>
+                                <hr/>
+                                <group>
+                                    <group>
+                                        <field name="material_req_id" readonly="1" force_save="1" invisible="not material_req_id"/>
+                                    </group>
+                                </group>
+                                <field name="material_order_ids" readonly="state in ['in_progress','complete','cancel','material_request']">
+                                    <list editable="bottom" create="false" delete="false" decoration-success="phase_forcast_qty > qty" decoration-warning="qty > phase_forcast_qty">
+                                        <field name="sub_category_id" required="1" readonly="1" force_save="1"/>
+                                        <field name="material_id" required="1" readonly="1" force_save="1"/>
+                                        <field name="name" required="1" readonly="1" force_save="1"/>
+                                        <field name="state" column_invisible="1"/>
+                                        <field name="qty" required="1" readonly="state == 'material_arrive'"/>
+                                        <field name="usage_qty" required="1" readonly="1" force_save="1"/>
+                                        <field name="remain_qty" required="1" readonly="1" force_save="1"/>
+                                        <field name="uom_id"/>
+                                        <field name="currency_id" column_invisible="1"/>
+                                        <field name="price" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="tax_id" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="total_price" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="phase_forcast_qty" column_invisible="1"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Required Equipments" name="order_equipment">
+                                <div class="row">
+                                    <div class="col-6 text-start">
+                                        <button name="action_create_equipment_subcontract" type="object" string="Create Subcontract" class="btn btn-primary" invisible="state != 'in_progress'"/>
+                                    </div>
+                                    <div class="col-6 text-end">
+                                        <button class="btn btn-outline-dark" type="object" name="action_view_contract_equipment" invisible="state not in ['in_progress','complete']">
+                                            <span class="badge badge-dark border border-dark me-1">
+                                                <field name="equip_contract_count" nolabel="1"/>
+                                            </span>
+                                            View Contract
+                                        </button>
+                                    </div>
+                                </div>
+                                <hr/>
+                                <field name="equipment_order_ids" force_save="1" readonly="state in ['in_progress','complete','cancel']">
+                                    <list editable="bottom" create="false" delete="false" decoration-success="phase_forcast_qty > qty" decoration-warning="qty > phase_forcast_qty">
+                                        <field name="sub_category_id" required="1" readonly="1" force_save="1"/>
+                                        <field name="vendor_id" required="1"/>
+                                        <field name="equipment_id" required="1" readonly="1" force_save="1"/>
+                                        <field name="currency_id" column_invisible="1"/>
+                                        <field name="cost_type" required="1"/>
+                                        <field name="desc" required="1" readonly="1" force_save="1"/>
+                                        <field name="qty" required="1"/>
+                                        <field name="cost" required="1" readonly="1" force_save="1" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="tax_id" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="total_cost" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="equip_sub_contract_id" readonly="1" force_save="1" widget="many2one_clickable"/>
+                                        <field name="phase_forcast_qty" column_invisible="1"/>
+                                        <field name="job_sheet_id" column_invisible="1"/>
+                                        <field name="project_id" column_invisible="1"/>
+                                        <field name="work_type_id" column_invisible="1"/>
+                                        <field name="state" column_invisible="1"/>
+                                    </list>
+                                </field>
+                                <group class="oe_subtotal_footer oe_right">
+                                    <field name="equipment_total_cost" class="oe_subtotal_footer_separator"/>
+                                </group>
+                            </page>
+                            <page string="Required Labours" name="order_labour">
+                                <div class="row">
+                                    <div class="col-6 text-start">
+                                        <button name="action_create_labour_subcontract" type="object" string="Create Subcontract" class="btn btn-primary" invisible="state != 'in_progress'"/>
+                                    </div>
+                                    <div class="col-6 text-end">
+                                        <button class="btn btn-outline-dark" type="object" name="action_view_contract_labour" invisible="state not in ['in_progress','complete']">
+                                            <span class="badge badge-dark border border-dark me-1">
+                                                <field name="labour_contract_count" nolabel="1"/>
+                                            </span>
+                                            View Subcontract
+                                        </button>
+                                    </div>
+                                </div>
+                                <hr/>
+                                <field name="labour_order_ids" create="false" delete="false" readonly="state in ['in_progress','complete','cancel']">
+                                    <list editable="bottom" decoration-success="phase_forcast_qty > hours" decoration-warning="hours > phase_forcast_qty">
+                                        <field name="sub_category_id" required="1" readonly="1" force_save="1"/>
+                                        <field name="vendor_id" required="1"/>
+                                        <field name="product_id" required="1" readonly="1" force_save="1"/>
+                                        <field name="currency_id" column_invisible="1"/>
+                                        <field name="name" required="1" readonly="1" force_save="1"/>
+                                        <field name="hours" widget="float_time"/>
+                                        <field name="remain_hours" widget="float_time" readonly="1" force_save="1"/>
+                                        <field name="cost" required="1" readonly="1" force_save="1" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="tax_id" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="sub_total" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="labour_sub_contract_id" readonly="1" force_save="1" widget="many2one_clickable"/>
+                                        <field name="phase_forcast_qty" column_invisible="1"/>
+                                        <field name="job_sheet_id" column_invisible="1"/>
+                                        <field name="project_id" column_invisible="1"/>
+                                        <field name="work_type_id" column_invisible="1"/>
+                                        <field name="state" column_invisible="1"/>
+                                    </list>
+                                </field>
+                                <group class="oe_subtotal_footer oe_right">
+                                    <field name="labour_total_cost" class="oe_subtotal_footer_separator"/>
+                                </group>
+                            </page>
+                            <page string="Required Overheads" name="order_overhead">
+                                <div class="row">
+                                    <div class="col-6 text-start">
+                                        <button name="action_create_overhead_subcontract" type="object" string="Create Subcontract" class="btn btn-primary" invisible="state != 'in_progress'"/>
+                                    </div>
+                                    <div class="col-6 text-end">
+                                        <button class="btn btn-outline-dark" type="object" name="action_view_contract_overhead" invisible="state not in ['in_progress','complete']">
+                                            <span class="badge badge-dark border border-dark me-1">
+                                                <field name="overhead_contract_count" nolabel="1"/>
+                                            </span>
+                                            View Subcontract
+                                        </button>
+                                    </div>
+                                </div>
+                                <hr/>
+                                <field name="overhead_order_ids" create="false" delete="false" readonly="state in ['in_progress','complete','cancel']">
+                                    <list editable="bottom" decoration-success="phase_forcast_qty > qty" decoration-warning="qty > phase_forcast_qty">
+                                        <field name="sub_category_id" required="1" readonly="1" force_save="1"/>
+                                        <field name="vendor_id" required="1"/>
+                                        <field name="product_id" required="1" readonly="1" force_save="1"/>
+                                        <field name="currency_id" column_invisible="1"/>
+                                        <field name="name" required="1" readonly="1" force_save="1"/>
+                                        <field name="qty" required="1"/>
+                                        <field name="uom_id"/>
+                                        <field name="cost" required="1" readonly="1" force_save="1" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="tax_id" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="sub_total" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
+                                        <field name="overhead_sub_contract_id" readonly="1" force_save="1" widget="many2one_clickable"/>
+                                        <field name="phase_forcast_qty" column_invisible="1"/>
+                                        <field name="job_sheet_id" column_invisible="1"/>
+                                        <field name="project_id" column_invisible="1"/>
+                                        <field name="work_type_id" column_invisible="1"/>
+                                        <field name="state" column_invisible="1"/>
+                                    </list>
+                                </field>
+                                <group class="oe_subtotal_footer oe_right">
+                                    <field name="overhead_total_cost" class="oe_subtotal_footer_separator"/>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids"/>
+                        <field name="activity_ids"/>
+                        <field name="message_ids"/>
+                    </div>
+                </form>
+            </field>
+        </record>
+        <record id="job_order_view_list" model="ir.ui.view">
+            <field name="name">job.order.view.list</field>
+            <field name="model">job.order</field>
+            <field name="arch" type="xml">
+                <list create="false">
+                    <field name="name"/>
+                    <field name="start_date"/>
+                    <field name="end_date"/>
+                    <field name="job_sheet_id"/>
+                    <field name="company_id"/>
+                    <field name="project_id"/>
+                    <field name="state" widget="badge"/>
+                </list>
+            </field>
+        </record>
+        <record id="job_order_view_search" model="ir.ui.view">
+            <field name="name">job.order.view.search</field>
+            <field name="model">job.order</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="name"/>
+                    <field name="job_sheet_id"/>
+                    <field name="project_id"/>
+                    <group expand="1" string="Group By">
+                        <filter string="Project Phase(WBS)" name="group_by_job_sheet" context="{'group_by': 'job_sheet_id'}"/>
+                        <filter string="Department" name="group_by_department" context="{'group_by': 'department_id'}"/>
+                        <filter string="Project" name="group_by_project" context="{'group_by': 'project_id'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+        <record id="job_order_action" model="ir.actions.act_window">
+            <field name="name">Work Orders</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">job.order</field>
+            <field name="view_mode">list,form,activity</field>
+        </record>
+    </data>
+</odoo>

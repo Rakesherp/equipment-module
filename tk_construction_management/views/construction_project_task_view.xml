@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="construction_project_form_inherit" model="ir.ui.view">
+            <field name="name">construction.project.form.inherit</field>
+            <field name="model">project.task</field>
+            <field name="inherit_id" ref="project.view_task_form2"/>
+            <field name="priority" eval="8"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='project_id']" position="before">
+                    <field name="is_inspection_task" readonly="1" force_save="1"
+                        invisible="not is_inspection_task"/>
+                </xpath>
+                <xpath expr="//field[@name='tag_ids']" position="after">
+                    <field name="job_order_id"/>
+                    <field name="con_project_id"/>
+                </xpath>
+            </field>
+        </record>
+        <record id="con_project_project_form" model="ir.ui.view">
+            <field name="name">con.project.project.form</field>
+            <field name="model">project.project</field>
+            <field name="inherit_id" ref="project.edit_project"/>
+            <field name="priority" eval="8"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='label_tasks']" position="after">
+                    <field name="construction_project_id" readonly="1" force_save="1"
+                        invisible="not construction_project_id"/>
+                </xpath>
+            </field>
+        </record>
+        <record id="action_view_all_task_construction" model="ir.actions.act_window">
+            <field name="name">Tasks</field>
+            <field name="res_model">project.task</field>
+            <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
+            <field name="context">{'search_default_stage': 1}</field>
+            <field name="domain">[('con_project_id','!=',False)]</field>
+            <!-- <field name="search_view_id" ref="project.view_task_search_form_extended"/> -->
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No tasks found. Let's create one!
+                </p>
+                <p>
+                    Organize your tasks by dispatching them across the pipeline.
+                    <br/>
+                    Collaborate efficiently by chatting in real-time or via email.
+                </p>
+            </field>
+        </record>
+    </data>
+</odoo>

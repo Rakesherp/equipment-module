@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!--Activity-->
+        <record id="job_type_view_list" model="ir.ui.view">
+            <field name="name">job.type.view.list</field>
+            <field name="model">job.type</field>
+            <field name="arch" type="xml">
+                <list editable="bottom">
+                    <field name="name" required="1"/>
+                    <field name="sub_category_ids" required="1" widget="many2many_tags"/>
+                </list>
+            </field>
+        </record>
+        <record id="job_type_action" model="ir.actions.act_window">
+            <field name="name">Work Type</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">job.type</field>
+            <field name="view_mode">list</field>
+        </record>
+        <!--Sub Category-->
+        <record id="job_category_view_list" model="ir.ui.view">
+            <field name="name">job.category.view.list</field>
+            <field name="model">job.sub.category</field>
+            <field name="arch" type="xml">
+                <list editable="bottom">
+                    <field name="name" required="1"/>
+                </list>
+            </field>
+        </record>
+        <record id="job_category_action" model="ir.actions.act_window">
+            <field name="name">Work Sub Type</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">job.sub.category</field>
+            <field name="view_mode">list</field>
+        </record>
+        <!--Policy Risk-->
+        <record id="policy_risk_view_list" model="ir.ui.view">
+            <field name="name">policy.risk.view.list</field>
+            <field name="model">insurance.risk</field>
+            <field name="arch" type="xml">
+                <list editable="bottom">
+                    <field name="name" required="1"/>
+                </list>
+            </field>
+        </record>
+        <record id="policy_risk_action" model="ir.actions.act_window">
+            <field name="name">Policy Risk</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">insurance.risk</field>
+            <field name="view_mode">list</field>
+        </record>
+    </data>
+</odoo>
