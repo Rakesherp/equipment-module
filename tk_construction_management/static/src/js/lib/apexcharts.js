@@ -2768,7 +2768,7 @@ commmmit msg
         elText.attr({
           rel: index
         });
-        parent.appendChild(elText.node); // TODO: deprecate this as we will use custom
+        parent.appendChild(elText.node);
 
         if (anno.customSVG.SVG) {
           var g = this.annoCtx.graphics.group({
@@ -3286,8 +3286,7 @@ commmmit msg
                 // top, center, bottom
                 maxItems: 100,
                 hideOverflowingLabels: true,
-                orientation: 'horizontal' // TODO: provide stackedLabels for stacked charts which gives additions of values
-
+                orientation: 'horizontal'
               }
             },
             bubble: {
@@ -3668,7 +3667,7 @@ commmmit msg
             discrete: [],
             size: 0,
             colors: undefined,
-            //strokeColor: '#fff', // TODO: deprecate in major version 4.0
+            //strokeColor: '#fff',
             strokeColors: '#fff',
             strokeWidth: 2,
             strokeOpacity: 0.9,
@@ -9397,8 +9396,6 @@ commmmit msg
               y2: ser[i].data[_j3].y[1],
               rangeName: id
             }; // mutating config object by adding a new property
-            // TODO: As this is specifically for timeline rangebar charts, update the docs mentioning the series only supports xy format
-
             ser[i].data[_j3].rangeName = id;
             var uI = uniqueKeys.findIndex(function (t) {
               return t.x === x;
@@ -15994,7 +15991,7 @@ commmmit msg
         } else {
           xLowestValue = w.globals.yAxisScale[0].niceMin + me.startX * xyRatios.invertedYRatio;
           xHighestValue = w.globals.yAxisScale[0].niceMin + me.endX * xyRatios.invertedYRatio;
-        } // TODO: we will consider the 1st y axis values here for getting highest and lowest y
+        }
 
 
         var yHighestValue = [];
@@ -16933,7 +16930,7 @@ commmmit msg
             ttItemsChildren[0].parentNode.style.display = 'none';
           } else {
             ttItemsChildren[0].parentNode.style.display = w.config.tooltip.items.display;
-          } // TODO: issue #1240 needs to be looked at again. commenting it because this also hides single series values with 0 in it (shared tooltip)
+          }
           // if (w.globals.stackedSeriesTotals[j] === 0) {
           //   // shared tooltip and all values are null, so we need to hide the x value too
           //   let allYZeroForJ = false
@@ -23237,7 +23234,6 @@ commmmit msg
         w.globals.timescaleLabels = removedOverlappingTS.slice(); // at this stage, we need to re-calculate coords of the grid as timeline labels may have altered the xaxis labels coords
         // The reason we can't do this prior to this stage is because timeline labels depends on gridWidth, and as the ticks are calculated based on available gridWidth, there can be unknown number of ticks generated for different minX and maxX
         // Dependency on Dimensions(), need to refactor correctly
-        // TODO - find an alternate way to avoid calling this Heavy method twice
 
         var dimensions = new Dimensions(this.ctx);
         dimensions.plotCoords();
