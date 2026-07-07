@@ -19,7 +19,17 @@ class FleetVehicle(models.Model):
     name = fields.Char(string='Vehicle Name', required=True, tracking=True)
     license_plate = fields.Char(string='License Plate', required=True, tracking=True)
     vin_sn = fields.Char(string='VIN/Chassis Number', tracking=True)
-    grouping_sensor = fields.Char(string='Grouping')
+    grouping_sensor = fields.Char(
+        string='Grouping Sensor',
+        help='Castlematic vehicle name — used to match API responses.',
+    )
+    castlematic_object_id = fields.Integer(
+        string='Castlematic Object ID',
+        help='Numeric ID assigned by Castlematic ERP to this vehicle.\n'
+             'Populated automatically by the Object ID Discovery cron.\n'
+             'Used by API-1 and API-2 as the object_id in POST requests.',
+        copy=False,
+    )
 
     category_id = fields.Many2one('fleet.vehicle.category', string='Category', required=True, tracking=True)
     project_id = fields.Many2one('project.project', string='Current Project', tracking=True)
@@ -74,20 +84,11 @@ class FleetVehicle(models.Model):
 
     # NEW: Many2many — user selects which meter types apply to this vehicle.
     # Changing this selection auto-creates/removes rows in fleet.asset.odometer.
-    # odometer_type_ids = fields.Many2many(
-    #     'fleet.odometer.type',
-    #     'fleet_vehicle_odometer_type_rel',
-    #     'vehicle_id',
-    #     'odometer_type_id',
-    #     string='Odometer Types',
-    #     help='Select which meter types apply to this vehicle.\n'
-    #          'Each selected type will automatically create a meter row below.',
-    # )
     odometer_type_ids = fields.Many2many(
         'fleet.odometer.type',
         'fleet_vehicle_odometer_type_rel',
         'vehicle_id',
-        'odometer_type_id',  # ✅ renamed from 'odometer_type_id'
+        'odometer_type_id',
         string='Odometer Types',
         help='Select which meter types apply to this vehicle.\n'
              'Each selected type will automatically create a meter row below.',
@@ -192,52 +193,47 @@ class FleetVehicle(models.Model):
     @api.onchange('odometer_type_ids')
     def _onchange_odometer_type_ids(self):
         """
-        Synchronize asset_odometer_ids with odometer_type_ids.
+        When the user adds or removes an odometer type:
+        - ADD type  → append a Command.create() line to asset_odometer_ids
+        - REMOVE type → append a Command.delete() for the matching line
 
-        IMPORTANT:
-        Rebuilding One2many command lists can accidentally create rows without
-        odometer_type_id. The safest production approach is to work directly with
-        in-memory records using `new()` and `+=`.
+        FIX 1: Never call .new([list]) — .new() takes a single dict.
+        FIX 2: Never search with vehicle_id = NewId (record not saved yet).
+                Use self.asset_odometer_ids directly instead.
         """
-        Odometer = self.env['fleet.asset.odometer']
+        existing_map = {
+            line.odometer_type_id.id: line
+            for line in self.asset_odometer_ids
+            if line.odometer_type_id
+        }
+        selected_ids = set(self.odometer_type_ids.ids)
+        existing_ids = set(existing_map.keys())
 
-        for vehicle in self:
-            selected_types = vehicle.odometer_type_ids
+        commands = []
 
-            # Remove lines for deselected meter types
-            vehicle.asset_odometer_ids = vehicle.asset_odometer_ids.filtered(
-                lambda line: line.odometer_type_id in selected_types
-            )
+        # Types to REMOVE — deselected by user
+        for type_id in existing_ids - selected_ids:
+            line = existing_map[type_id]
+            # Use Command.unlink for in-memory lines (no DB id yet)
+            # Use Command.delete for persisted lines
+            # For both new (unsaved) and existing lines use delete
+            # In onchange context all lines may be NewId; Command.delete
+            # handles both in Odoo 18 onchange virtual records
+            commands.append(Command.delete(line.id))
 
-            # Existing odometer type IDs already present
-            existing_type_ids = set(
-                vehicle.asset_odometer_ids
-                .filtered(lambda line: line.odometer_type_id)
-                .mapped('odometer_type_id')
-                .ids
-            )
+        # Types to ADD — newly selected
+        for type_id in selected_ids - existing_ids:
+            otype = self.env['fleet.odometer.type'].browse(type_id)
+            commands.append(Command.create({
+                'odometer_type_id': type_id,
+                'current_value': 0.0,
+                'is_api_driven': False,
+                'is_primary': False,
+                'sequence': otype.sequence,
+            }))
 
-            # Create missing lines
-            for otype in selected_types:
-                if not otype.id or otype.id in existing_type_ids:
-                    continue
-
-                new_line = Odometer.new({
-                    # Required parent field
-                    'vehicle_id': vehicle,
-
-                    # Required field
-                    'odometer_type_id': otype,
-
-                    # Defaults
-                    'current_value': 0.0,
-                    'is_api_driven': False,
-                    'is_primary': False,
-                    'sequence': otype.sequence or 10,
-                })
-
-                vehicle.asset_odometer_ids += new_line
-                existing_type_ids.add(otype.id)
+        if commands:
+            self.asset_odometer_ids = commands
 
     # ─────────────────────────────────────────────
     # CREATE — ensure odometer lines exist on first save
@@ -249,42 +245,20 @@ class FleetVehicle(models.Model):
     def create(self, vals_list):
         vehicles = super().create(vals_list)
         for vehicle in vehicles:
-            vehicle._sync_odometer_lines()
+            # After create, if odometer_type_ids were set but
+            # no asset_odometer_ids lines exist yet, create them now
+            existing_type_ids = vehicle.asset_odometer_ids.mapped('odometer_type_id').ids
+            for otype in vehicle.odometer_type_ids:
+                if otype.id not in existing_type_ids:
+                    self.env['fleet.asset.odometer'].create({
+                        'vehicle_id': vehicle.id,
+                        'odometer_type_id': otype.id,
+                        'current_value': 0.0,
+                        'is_api_driven': False,
+                        'is_primary': False,
+                        'sequence': otype.sequence,
+                    })
         return vehicles
-
-    def write(self, vals):
-        result = super().write(vals)
-        if 'odometer_type_ids' in vals:
-            for vehicle in self:
-                vehicle._sync_odometer_lines()
-        return result
-
-    def _sync_odometer_lines(self):
-        """
-        Ensures fleet.asset.odometer lines match odometer_type_ids exactly.
-        Called after create/write to persist lines that onchange created in memory.
-        """
-        self.ensure_one()
-        existing = {line.odometer_type_id.id: line for line in self.asset_odometer_ids}
-        selected_ids = self.odometer_type_ids.ids
-
-        # Create missing lines
-        for type_id in selected_ids:
-            if type_id not in existing:
-                otype = self.env['fleet.odometer.type'].browse(type_id)
-                self.env['fleet.asset.odometer'].create({
-                    'vehicle_id': self.id,
-                    'odometer_type_id': type_id,
-                    'current_value': 0.0,
-                    'is_api_driven': False,
-                    'is_primary': False,
-                    'sequence': otype.sequence,
-                })
-
-        # Remove orphaned lines (type was removed from vehicle)
-        for type_id, line in existing.items():
-            if type_id not in selected_ids:
-                line.unlink()
 
     # ─────────────────────────────────────────────
     # COMPUTES

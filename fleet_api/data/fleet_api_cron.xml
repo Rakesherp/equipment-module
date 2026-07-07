@@ -3,14 +3,33 @@
     <data noupdate="1">
 
         <!--
-            API-1: Live Odometer Sync
-            Runs every 5 minutes.
-            Fetches km / hr / fe_hr / be_hr meter values from Castlematic
-            and updates fleet.asset.odometer records.
-            active=False — enable manually after configuring the API key.
+            STEP 1 (run once after setup):
+            Object ID Discovery — GET /api/unit/report/objects
+            Maps Castlematic vehicle IDs → fleet.vehicle.castlematic_object_id
+            Enable manually and run once, then disable.
+            Can also be re-run weekly to pick up new vehicles.
+        -->
+        <record id="ir_cron_fleet_api_discovery" model="ir.cron">
+            <field name="name">Fleet API: Sync Object IDs (run once)</field>
+            <field name="model_id" ref="model_fleet_api_service"/>
+            <field name="state">code</field>
+            <field name="code">model.sync_object_ids()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">weeks</field>
+            <field name="active">False</field>
+        </record>
+
+        <!--
+            STEP 2:
+            API-1: Live Odometer Sync — POST /api/unit/report/by-object
+            Polls each vehicle every 5 minutes for live km + engine hours.
+            Updates fleet.asset.odometer.current_value.
+            Stores opening_odometer in fleet.asset.odometer.history.
+            Rate: 5 req/min → 13s sleep between vehicle calls.
+            active=False — enable after running discovery and setting API key.
         -->
         <record id="ir_cron_fleet_api1_odometer" model="ir.cron">
-            <field name="name">Fleet API-1: Live Odometer Sync</field>
+            <field name="name">Fleet API-1: Live Odometer Sync (5 min)</field>
             <field name="model_id" ref="model_fleet_api_service"/>
             <field name="state">code</field>
             <field name="code">model.fetch_live_odometers()</field>
@@ -20,14 +39,14 @@
         </record>
 
         <!--
-            API-2: Daily Log Sheet
-            Runs once per day.
-            Fetches yesterday's summary (distance, hours, fuel) and
-            creates fleet.log.sheet records — one per vehicle per day.
-            active=False — enable manually after configuring the API key.
+            STEP 3:
+            API-2: Daily Log Sheet — POST /api/unit/report/by-object
+            Runs once per day, fetches yesterday's full-day summary.
+            Creates fleet.log.sheet (one per vehicle per day).
+            active=False — enable after running discovery and setting API key.
         -->
         <record id="ir_cron_fleet_api2_logsheet" model="ir.cron">
-            <field name="name">Fleet API-2: Daily Log Sheet Sync</field>
+            <field name="name">Fleet API-2: Daily Log Sheet (1/day)</field>
             <field name="model_id" ref="model_fleet_api_service"/>
             <field name="state">code</field>
             <field name="code">model.fetch_unit_report()</field>
