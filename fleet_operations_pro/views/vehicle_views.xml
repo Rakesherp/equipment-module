@@ -139,6 +139,7 @@
                             <field name="model"/>
                         </group>
                         <group name="specifications" string="Specifications">
+                            <field name="castlematic_object_id"/>
                             <field name="engine_type"/>
                             <field name="fuel_type_id" options="{'no_create': True, 'no_open': True}"/>
                             <field name="current_driver_id"/>

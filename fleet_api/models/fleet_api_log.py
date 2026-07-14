@@ -12,7 +12,8 @@ class FleetAPILog(models.Model):
     api_type = fields.Selection([
         ('api1_odometer', 'API-1: Live Odometers'),
         ('api2_logsheet', 'API-2: Daily Log Sheet'),
-        ('general', 'General'),
+        ('discovery',     'Object ID Discovery'),
+        ('general',       'General'),
     ], string='API Type', default='general')
     request_url = fields.Char(string='Request URL')
     request_payload = fields.Text(string='Request Payload')

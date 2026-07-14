@@ -145,7 +145,7 @@ class MaterialRequisition(models.Model):
             'context': {
                 'default_material_req_id': self.id
             },
-            'view_mode': 'tree,form,kanban',
+            'view_mode': 'list,form,kanban',
             'target': 'current'
         }
 
@@ -158,7 +158,7 @@ class MaterialRequisition(models.Model):
             'context': {
                 'default_material_req_id': self.id
             },
-            'view_mode': 'tree,form,kanban',
+            'view_mode': 'list,form,kanban',
             'target': 'current'
         }
 
@@ -170,7 +170,7 @@ class MaterialRequisition(models.Model):
             'name': _('Delivery Orders'),
             'res_model': 'stock.picking',
             'domain': [('id', 'in', ids), ('code', '=', 'incoming')],
-            'view_mode': 'tree,form,kanban',
+            'view_mode': 'list,form,kanban',
             'target': 'current'
         }
 

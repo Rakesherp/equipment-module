@@ -206,7 +206,7 @@ class JobOrder(models.Model):
                 'default_job_order_id': self.id,
                 'group_by': 'purchase_order'
             },
-            'view_mode': 'tree,form,kanban',
+            'view_mode': 'list,form,kanban',
             'target': 'current'
         }
 
@@ -219,7 +219,7 @@ class JobOrder(models.Model):
             'context': {
                 'default_job_order_id': self.id
             },
-            'view_mode': 'tree,form,kanban',
+            'view_mode': 'list,form,kanban',
             'target': 'current'
         }
 
@@ -232,7 +232,7 @@ class JobOrder(models.Model):
             'context': {
                 'default_': self.id
             },
-            'view_mode': 'tree,form,kanban',
+            'view_mode': 'list,form,kanban',
             'target': 'current'
         }
 
@@ -246,7 +246,7 @@ class JobOrder(models.Model):
                 'default_job_order_id': self.id,
                 'purchase_order': 'equipment'
             },
-            'view_mode': 'tree,form,kanban',
+            'view_mode': 'list,form,kanban',
             'target': 'current'
         }
 
@@ -259,7 +259,7 @@ class JobOrder(models.Model):
             'context': {
                 'create': False,
             },
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 
@@ -272,7 +272,7 @@ class JobOrder(models.Model):
             'context': {
                 'create': False,
             },
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 
@@ -285,7 +285,7 @@ class JobOrder(models.Model):
             'context': {
                 'create': False,
             },
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 
@@ -298,7 +298,7 @@ class JobOrder(models.Model):
             'context': {
                 'create': False,
             },
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 

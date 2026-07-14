@@ -18,7 +18,7 @@
                         <button name="action_cancel_phase" type="object" string="Cancel" class="btn btn-danger" invisible="status not in ['reject','in_progress','draft']" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
                         <button name="action_complete_phase" type="object" string="Complete" class="btn btn-success" invisible="status != 'in_progress'" groups="tk_construction_management.advance_construction_manager,tk_construction_management.advance_construction_department"/>
                     </header>
-                    <sheet>
+                    <sheet class="o_form_sheet o_xxl_form_view">
                         <div class="oe_button_box" name="button_box">
                             <button class="oe_stat_button" type="object" name="action_view_job_order" icon="fa-files-o">
                                 <field name="job_order_count" string='Work Order' widget="statinfo"/>
@@ -151,12 +151,13 @@
                                 <field name="overhead_total_cost"/>
                             </group>
                         </group>
-                    </sheet>
+                    
                     <div class="oe_chatter">
                         <field name="message_follower_ids"/>
                         <field name="activity_ids"/>
                         <field name="message_ids"/>
                     </div>
+                    </sheet>
                 </form>
             </field>
         </record>

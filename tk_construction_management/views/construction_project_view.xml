@@ -30,7 +30,7 @@
                                 string="Print Budget Excel Report"
                                 invisible="stage not in ['Construction','Handover']" />
                     </header>
-                    <sheet>
+                    <sheet class="o_form_sheet o_xxl_form_view">
                         <div class="oe_button_box" name="button_box">
                             <button class="oe_stat_button" type="object"
                                 name="action_view_project_task" icon="fa-tasks">
@@ -71,7 +71,6 @@
                                 icon="fa-location-arrow" string="Map Location"
                                 invisible="not longitude or not latitude">
                             </button>
-                            
                         </div>
                         <div class="row">
                             <div class="col-9">
@@ -225,12 +224,12 @@
                                 </field>
                             </page>
                         </notebook>
-                    </sheet>
                     <div class="oe_chatter">
                         <field name="message_follower_ids" />
                         <field name="activity_ids" />
                         <field name="message_ids" />
                     </div>
+                    </sheet>
                 </form>
             </field>
         </record>

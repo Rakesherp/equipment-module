@@ -99,7 +99,7 @@ class ConstructionSite(models.Model):
             'res_model': 'site.documents',
             'domain': [('site_id', '=', self.id)],
             'context': {'default_site_id': self.id},
-            'view_mode': 'tree',
+            'view_mode': 'list',
             'target': 'current'
         }
 
@@ -110,7 +110,7 @@ class ConstructionSite(models.Model):
             'res_model': 'tk.construction.project',
             'domain': [('construction_site_id', '=', self.id)],
             'context': {'default_construction_site_id': self.id},
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 

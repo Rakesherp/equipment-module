@@ -128,7 +128,7 @@ class JobCosting(models.Model):
             'res_model': 'job.order',
             'domain': [('job_sheet_id', '=', self.id)],
             'context': {'create': False},
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 
@@ -139,7 +139,7 @@ class JobCosting(models.Model):
             'res_model': 'material.requisition',
             'domain': [('job_sheet_id', '=', self.id)],
             'context': {'default_job_sheet_id': self.id},
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 

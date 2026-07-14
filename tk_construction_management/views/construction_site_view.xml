@@ -12,7 +12,7 @@
                         <button name="action_site_complete" type="object" string="Complete" class="btn btn-primary" invisible="status != 'in_progress'"/>
                         <button name="action_site_in_progress" type="object" string="In Progress" class="btn btn-primary" invisible="status != 'draft'"/>
                     </header>
-                    <sheet>
+                   <sheet class="o_form_sheet o_xxl_form_view">
                         <div class="oe_button_box" name="button_box">
                             <button class="oe_stat_button" type="object" name="action_view_project" icon="fa-briefcase">
                                 <field name="project_count" string='Sub Projects' widget="statinfo"/>
@@ -245,12 +245,13 @@
                                 </field>
                             </page>
                         </notebook>
-                    </sheet>
+                   
                     <div class="oe_chatter">
                         <field name="message_follower_ids"/>
                         <field name="activity_ids"/>
                         <field name="message_ids"/>
                     </div>
+                     </sheet>
                 </form>
             </field>
         </record>

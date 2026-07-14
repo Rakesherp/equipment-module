@@ -119,7 +119,7 @@ class InternalTransfer(models.Model):
             'res_model': 'stock.picking',
             'domain': [('transfer_id', '=', self.id)],
             'context': {'default_transfer_id': self.id},
-            'view_mode': 'tree,form,kanban',
+            'view_mode': 'list,form,kanban',
             'target': 'current'
         }
 

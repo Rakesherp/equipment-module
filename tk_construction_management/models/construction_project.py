@@ -187,7 +187,7 @@ class ConstructionProject(models.Model):
             'res_model': 'job.costing',
             'domain': [('project_id', '=', self.id)],
             'context': {'default_project_id': self.id},
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 
@@ -198,7 +198,7 @@ class ConstructionProject(models.Model):
             'res_model': 'job.order',
             'domain': [('project_id', '=', self.id)],
             'context': {'default_project_id': self.id},
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 
@@ -209,7 +209,7 @@ class ConstructionProject(models.Model):
             'res_model': 'material.requisition',
             'domain': [('project_id', '=', self.id)],
             'context': {'default_project_id': self.id},
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 
@@ -222,7 +222,7 @@ class ConstructionProject(models.Model):
             'res_model': 'purchase.order',
             'domain': [('id', 'in', ids)],
             'context': {'create': False},
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 
@@ -237,7 +237,7 @@ class ConstructionProject(models.Model):
             'res_model': 'purchase.order',
             'domain': [('id', 'in', po_ids)],
             'context': {'create': False, 'group_by': 'purchase_order'},
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current'
         }
 
@@ -248,7 +248,7 @@ class ConstructionProject(models.Model):
             'res_model': 'project.task',
             'domain': [('con_project_id', '=', self.id), ('is_inspection_task', '=', False)],
             'context': {'default_con_project_id': self.id, 'default_project_id': self.project_id.id},
-            'view_mode': 'kanban,tree,form',
+            'view_mode': 'kanban,list,form',
             'target': 'current'
         }
 
@@ -260,7 +260,7 @@ class ConstructionProject(models.Model):
             'domain': [('con_project_id', '=', self.id), ('is_inspection_task', '=', True)],
             'context': {'default_con_project_id': self.id, 'default_project_id': self.project_id.id,
                         'default_is_inspection_task': True, 'default_priority': '1'},
-            'view_mode': 'tree,form,kanban',
+            'view_mode': 'list,form,kanban',
             'target': 'current'
         }
 
@@ -271,7 +271,7 @@ class ConstructionProject(models.Model):
             'res_model': 'project.budget',
             'domain': [('sub_project_budget_id', '=', self.budget_id.id)],
             'context': {'default_sub_project_budget_id': self.budget_id.id},
-            'view_mode': 'tree,kanban,form',
+            'view_mode': 'list,kanban,form',
             'target': 'current'
         }
 

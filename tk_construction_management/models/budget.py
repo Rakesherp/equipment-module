@@ -46,7 +46,7 @@ class SubProjectBudget(models.Model):
             'res_model': 'project.budget',
             'domain': [('sub_project_budget_id', '=', self.id)],
             'context': {'default_sub_project_budget_id': self.id},
-            'view_mode': 'tree,kanban,form',
+            'view_mode': 'list,kanban,form',
             'target': 'current'
         }
 
@@ -202,7 +202,7 @@ class ProjectBudget(models.Model):
             'res_model': 'order.material.line',
             'domain': [('id', 'in', ids)],
             'context': {'create': False},
-            'view_mode': 'tree',
+            'view_mode': 'list',
             'target': 'current'
         }
 
@@ -220,7 +220,7 @@ class ProjectBudget(models.Model):
             'res_model': 'order.equipment.line',
             'domain': [('id', 'in', ids)],
             'context': {'create': False},
-            'view_mode': 'tree',
+            'view_mode': 'list',
             'target': 'current'
         }
 
@@ -238,7 +238,7 @@ class ProjectBudget(models.Model):
             'res_model': 'order.labour.line',
             'domain': [('id', 'in', ids)],
             'context': {'create': False},
-            'view_mode': 'tree',
+            'view_mode': 'list',
             'target': 'current'
         }
 
@@ -256,6 +256,6 @@ class ProjectBudget(models.Model):
             'res_model': 'order.overhead.line',
             'domain': [('id', 'in', ids)],
             'context': {'create': False},
-            'view_mode': 'tree',
+            'view_mode': 'list',
             'target': 'current'
         }

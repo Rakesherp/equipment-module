@@ -74,6 +74,8 @@
                         domain="[('api_type','=','api1_odometer')]"/>
                 <filter name="api2" string="API-2 Log Sheet"
                         domain="[('api_type','=','api2_logsheet')]"/>
+                <filter name="discovery" string="Discovery"
+                        domain="[('api_type','=','discovery')]"/>
                 <separator/>
                 <filter name="success" string="Success"
                         domain="[('state','=','success')]"/>
