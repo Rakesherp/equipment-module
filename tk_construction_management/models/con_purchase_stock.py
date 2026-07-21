@@ -99,7 +99,7 @@ class ConstructionDelivery(models.Model):
         pickings_not_to_backorder.with_context(cancel_backorder=True)._action_done()
         pickings_to_backorder.with_context(cancel_backorder=False)._action_done()
 
-        if self.user_has_groups('stock.group_reception_report') \
+        if self.env.user.has_group('stock.group_reception_report') \
                 and self.picking_type_id.auto_show_reception_report:
             lines = self.move_ids.filtered(lambda
                                                m: m.product_id.type == 'product' and m.state != 'cancel' and m.quantity_done and not m.move_dest_ids)

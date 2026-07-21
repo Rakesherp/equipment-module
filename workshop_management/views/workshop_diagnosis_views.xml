@@ -114,6 +114,7 @@
                                     <field name="description"/>
                                     <field name="qty"/>
                                     <field name="uom_id" readonly="1"/>
+                                    <field name="price_unit" string="Unit Cost"/>
                                 </list>
                             </field>
                         </page>
@@ -157,4 +158,4 @@
         </field>
     </record>
 
-</odoo>
+</odoo> 

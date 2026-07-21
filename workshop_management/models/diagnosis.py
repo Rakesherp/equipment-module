@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError
 
@@ -7,88 +8,33 @@ class WorkshopDiagnosis(models.Model):
     _description = "Workshop Diagnosis"
     _inherit = ["mail.thread", "mail.activity.mixin"]
 
-    # =========================
-    # BASIC INFO
-    # =========================
     name = fields.Char(
-        string="Diagnosis Reference",
-        default="New",
-        tracking=True
-    )
-
-    date = fields.Date(
-        default=fields.Date.today,
-        tracking=True
-    )
-
+        string="Diagnosis Reference", default="New", tracking=True)
+    date = fields.Date(default=fields.Date.today, tracking=True)
     job_sheet_id = fields.Many2one(
-        "workshop.job.sheet",
-        required=True,
-        tracking=True
-    )
-
+        "workshop.job.sheet", required=True, tracking=True)
     vehicle_id = fields.Many2one(
-        "fleet.vehicle",
-        related="job_sheet_id.vehicle_id",
-        store=True
-    )
-
+        "fleet.vehicle", related="job_sheet_id.vehicle_id", store=True)
     project_id = fields.Many2one(
-        "project.project",
-        related="job_sheet_id.project_id",
-        store=True
-    )
+        "project.project", related="job_sheet_id.project_id", store=True)
+    technician_id = fields.Many2one("hr.employee", string="Diagnosed By")
 
-    technician_id = fields.Many2one(
-        "hr.employee",
-        string="Diagnosed By"
-    )
-
-    # =========================
-    # DIAGNOSIS DETAILS
-    # =========================
     issue_description = fields.Text(
-        related="job_sheet_id.issue_description",
-        store=True
-    )
-
-    root_cause = fields.Text(
-        string="Root Cause"
-    )
-
-    recommended_action = fields.Text(
-        string="Recommended Action"
-    )
-
+        related="job_sheet_id.issue_description", store=True)
+    root_cause = fields.Text(string="Root Cause")
+    recommended_action = fields.Text(string="Recommended Action")
     priority = fields.Selection([
-        ("low", "Low"),
-        ("medium", "Medium"),
-        ("high", "High"),
-        ("critical", "Critical"),
+        ("low", "Low"), ("medium", "Medium"),
+        ("high", "High"), ("critical", "Critical"),
     ], default="medium", tracking=True)
 
-    # =========================
-    # PARTS REQUIRED
-    # =========================
     line_ids = fields.One2many(
-        "workshop.diagnosis.line",
-        "diagnosis_id",
-        string="Required Parts"
-    )
+        "workshop.diagnosis.line", "diagnosis_id", string="Required Parts")
+    total_parts = fields.Integer(compute="_compute_total_parts", store=True)
 
-    total_parts = fields.Integer(
-        compute="_compute_total_parts",
-        store=True
-    )
-
-    # =========================
-    # STATUS
-    # =========================
     state = fields.Selection([
-        ("draft", "Draft"),
-        ("confirmed", "Confirmed"),
-        ("approved", "Approved"),
-        ("rejected", "Rejected"),
+        ("draft", "Draft"), ("confirmed", "Confirmed"),
+        ("approved", "Approved"), ("rejected", "Rejected"),
     ], default="draft", tracking=True)
 
     spare_demand_count = fields.Integer(compute="_compute_spare_demand")
@@ -99,37 +45,30 @@ class WorkshopDiagnosis(models.Model):
                 ("diagnosis_id", "=", rec.id)
             ])
 
+    # FIX 1: view_mode was "tree,form" — Odoo 18 requires "list,form"
     def action_view_spare_demand(self):
         return {
             "type": "ir.actions.act_window",
+            "name": "Spare Part Demands",
             "res_model": "spare.part.demand",
-            "view_mode": "tree,form",
+            "view_mode": "list,form",          # FIXED: was "tree,form"
             "domain": [("diagnosis_id", "=", self.id)],
+            "context": {"default_diagnosis_id": self.id},
         }
 
-    # =========================
-    # SEQUENCE
-    # =========================
     @api.model_create_multi
     def create(self, valslist):
         for vals in valslist:
             if vals.get("name", "New") == "New":
                 vals["name"] = self.env["ir.sequence"].next_by_code(
-                    "workshop.diagnosis"
-                ) or "DIA"
+                    "workshop.diagnosis") or "DIA"
         return super().create(valslist)
 
-    # =========================
-    # COMPUTE
-    # =========================
     @api.depends("line_ids")
     def _compute_total_parts(self):
         for rec in self:
             rec.total_parts = len(rec.line_ids)
 
-    # =========================
-    # WORKFLOW
-    # =========================
     def action_confirm(self):
         for rec in self:
             if not rec.root_cause:
@@ -148,9 +87,7 @@ class WorkshopDiagnosis(models.Model):
         for rec in self:
             rec.state = "draft"
 
-    # =========================
-    # ACTION → CREATE DEMAND
-    # =========================
+    # FIX 2: copy price_unit from diagnosis.line → demand.line
     def action_create_spare_demand(self):
         for rec in self:
             if not rec.line_ids:
@@ -165,10 +102,14 @@ class WorkshopDiagnosis(models.Model):
             })
 
             for line in rec.line_ids:
+                # FIX 2: pass price_unit from diagnosis line
+                # (diagnosis.line now has price_unit field)
                 self.env["spare.part.demand.line"].create({
                     "demand_id": demand.id,
                     "product_id": line.product_id.id,
+                    "description": line.description or line.product_id.name,
                     "qty": line.qty,
+                    "price_unit": line.price_unit,   # FIXED: was not passed
                 })
 
             return {
@@ -179,35 +120,29 @@ class WorkshopDiagnosis(models.Model):
             }
 
 
-# =========================================
-# DIAGNOSIS LINE
-# =========================================
 class WorkshopDiagnosisLine(models.Model):
     _name = "workshop.diagnosis.line"
     _description = "Diagnosis Line"
 
-    diagnosis_id = fields.Many2one(
-        "workshop.diagnosis",
-        ondelete="cascade"
-    )
-
-    product_id = fields.Many2one(
-        "product.product",
-        required=True
-    )
-
+    diagnosis_id = fields.Many2one("workshop.diagnosis", ondelete="cascade")
+    product_id = fields.Many2one("product.product", required=True)
     description = fields.Char()
-
     qty = fields.Float(default=1.0)
 
-    uom_id = fields.Many2one(
-        "uom.uom",
-        related="product_id.uom_id",
-        store=True
+    # FIX 2: added price_unit field so it can be edited and carried forward
+    price_unit = fields.Float(
+        string="Unit Cost",
+        digits="Product Price",
+        help="Auto-filled from product cost. Carried to Spare Demand.",
     )
+
+    uom_id = fields.Many2one(
+        "uom.uom", related="product_id.uom_id", store=True)
 
     @api.onchange("product_id")
     def _onchange_product(self):
         for rec in self:
             if rec.product_id:
                 rec.description = rec.product_id.name
+                # FIX 2: auto-fill price from product
+                rec.price_unit = rec.product_id.standard_price or 0.0

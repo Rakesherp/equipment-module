@@ -225,12 +225,42 @@ class SparePartAllocation(models.Model):
         self.picking_id = picking.id
 
     def action_create_work_order(self):
+        """
+        FIX 4: Creates work order with:
+          - complaint from job sheet
+          - root_cause from linked diagnosis
+          - work_order_line records from allocation lines (with unit_price)
+        """
         self.ensure_one()
+
+        # Get complaint from job sheet
+        complaint = (
+            self.job_sheet_id.complaint
+            if self.job_sheet_id else ''
+        )
+        # Get root_cause from linked diagnosis
+        root_cause = ''
+        if self.demand_id and self.demand_id.diagnosis_id:
+            root_cause = self.demand_id.diagnosis_id.root_cause or ''
+
         work_order = self.env['workshop.work.order'].create({
             'job_sheet_id': self.job_sheet_id.id if self.job_sheet_id else False,
             'vehicle_id': self.vehicle_id.id,
             'workshop_id': self.workshop_id.id,
+            'complaint': complaint,          # FIX 4
+            'root_cause': root_cause,        # FIX 4
         })
+
+        # FIX 4: create work order lines from allocation lines
+        for line in self.line_ids:
+            self.env['workshop.work.order.line'].create({
+                'work_order_id': work_order.id,
+                'product_id': line.product_id.id,
+                'description': line.product_id.name,
+                'qty': line.qty,
+                'price_unit': line.unit_price,
+            })
+
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'workshop.work.order',
@@ -304,9 +334,14 @@ class SparePartAllocation(models.Model):
                     'debit': rec.total_value,
                     'credit': 0.0,
                     'analytic_distribution': dist,
-                    'fleet_vehicle_id': rec.vehicle_id.id if rec.vehicle_id else False,
-                    'fleet_ref_project_id': (
-                        rec.ref_project_id.id if rec.ref_project_id else False
+                    # fleet_asset / fleet_ref_asset are Char (license plate)
+                    # fleet_project_id / fleet_ref_project_id are Many2one
+                    'fleet_ref_asset': (
+                        rec.vehicle_id.license_plate
+                        if rec.vehicle_id else ''
+                    ),
+                    'fleet_project_id': (
+                        rec.project_id.id if rec.project_id else False
                     ),
                 },
                 # Cr — Stock Interim

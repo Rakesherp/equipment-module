@@ -14,20 +14,15 @@
                 <field name="name"/>
                 <field name="vehicle_id"/>
                 <field name="technician_id"/>
-                <field name="starting_odometer" string="Start Odo"
-                       optional="show"/>
-                <field name="ending_odometer" string="End Odo"
-                       optional="show"/>
-                <field name="odometer_updated" widget="boolean_toggle"
-                       readonly="1" string="Odo Updated" optional="show"/>
+                <field name="start_date" string="Issued"/>
+                <field name="end_date" string="Completed"/>
+                <field name="total_material_cost" string="Parts" widget="monetary" optional="show"/>
+                <field name="total_labor_cost" string="Labor" widget="monetary" optional="show"/>
+                <field name="grand_total" string="Total" widget="monetary" optional="show"/>
                 <field name="state" widget="badge"
                        decoration-success="state == 'done'"
                        decoration-warning="state == 'in_progress'"
                        decoration-danger="state == 'cancel'"/>
-                <field name="start_date"/>
-                <field name="end_date"/>
-                <field name="total_material_cost" widget="monetary"
-                       optional="show"/>
             </list>
         </field>
     </record>
@@ -42,21 +37,20 @@
             <form string="Work Order">
 
                 <header>
-                    <button name="action_start"
-                            type="object" string="Start"
-                            class="btn-primary"
+                    <button name="action_start" type="object"
+                            string="Start" class="btn-primary"
                             invisible="state != 'draft'"/>
-
-                    <button name="action_complete"
-                            type="object" string="Complete"
-                            class="btn-success"
+                    <button name="action_complete" type="object"
+                            string="Complete" class="btn-success"
                             invisible="state != 'in_progress'"/>
-
-                    <button name="action_cancel"
-                            type="object" string="Cancel"
-                            class="btn-danger"
+                    <button name="action_print_work_order" type="object"
+                            string="Print Work Order"
+                            class="btn-secondary"
+                            invisible="state == 'cancel'"
+                            icon="fa-print"/>
+                    <button name="action_cancel" type="object"
+                            string="Cancel" class="btn-danger"
                             invisible="state in ['done','cancel']"/>
-
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,in_progress,done"/>
                 </header>
@@ -66,127 +60,138 @@
                     <!-- Odometer updated banner -->
                     <div class="alert alert-success mb-0" role="alert"
                          invisible="odometer_updated == False">
-                        <i class="fa fa-check-circle" title="Asset Odometer"/>
-                        <strong> Asset Odometer updated </strong>
-                        with ending odometer value
-                        <field name="ending_odometer" readonly="1"
-                               nolabel="1"/>
-                        <field name="primary_meter_uom" readonly="1"
-                               nolabel="1"/>
+                        <i class="fa fa-check-circle"/>
+                        <strong> Odometer updated</strong> to
+                        <field name="ending_odometer" readonly="1" nolabel="1"/>
+                        <field name="primary_meter_uom" readonly="1" nolabel="1"/>
                     </div>
 
                     <div class="oe_title">
-                        <h1>
-                            <field name="name" readonly="1"/>
-                        </h1>
+                        <h1><field name="name" readonly="1"/></h1>
                     </div>
 
-                    <!-- BASIC INFO -->
+                    <!-- WORK ORDER INFO -->
                     <group>
-                        <group string="Work Order Info">
+                        <group string="Work Order">
                             <field name="job_sheet_id"/>
                             <field name="vehicle_id"/>
                             <field name="project_id" readonly="1"/>
-                        </group>
-                        <group string="Assignment">
-                            <field name="technician_id"/>
                             <field name="workshop_id"/>
+                            <field name="technician_id"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="start_date" string="Issued"/>
+                            <field name="end_date" string="Completed"/>
+                            <field name="vendor"/>
+                            <field name="assigned_to"/>
                         </group>
                     </group>
 
-                    <!-- ODOMETER SECTION — NEW -->
-                    <group string="Odometer">
-                        <group string="Primary Meter Info (from Asset)">
-                            <!--
-                                These three fields are computed/readonly.
-                                They show which meter type is primary,
-                                its UOM, and whether it is API-driven.
-                                This tells the workshop user what they
-                                are reading/updating.
-                            -->
-                            <field name="primary_meter_type"
-                                   readonly="1"
-                                   string="Meter Type"
-                                   help="The primary meter configured for this vehicle."/>
-                            <field name="primary_meter_uom"
-                                   readonly="1"
-                                   string="Unit"/>
-                            <field name="primary_meter_api_driven"
-                                   readonly="1"
-                                   widget="boolean_toggle"
-                                   string="API Driven"
-                                   help="If checked, this meter is normally updated by the API.
-The workshop user can still update it manually here during completion."/>
+                    <!-- VEHICLE INFORMATION (auto-filled from fleet.vehicle) -->
+                    <group string="Vehicle Information">
+                        <group>
+                            <field name="vehicle_tag" readonly="1" string="Tag #"/>
+                            <field name="vehicle_serial" readonly="1" string="Serial #"/>
+                            <field name="vehicle_type" readonly="1" string="Type"/>
                         </group>
-                        <group string="Readings">
-                            <!--
-                                Starting Odometer:
-                                Auto-filled when vehicle is selected or
-                                when work order is started.
-                                Readonly after start.
-                            -->
-                            <field name="starting_odometer"
-                                   string="Starting Odometer"
+                        <group>
+                            <field name="vehicle_operator" readonly="1" string="Operator"/>
+                            <field name="vehicle_kilometers" readonly="1" string="Kilometers"/>
+                        </group>
+                    </group>
+
+                    <!-- NOTES -->
+                    <group string="Notes">
+                        <field name="complaint" string="Job Notes / Complaint"
+                               nolabel="1" placeholder="Auto-filled from Job Sheet..."/>
+                    </group>
+
+                    <!-- ODOMETER -->
+                    <group string="Odometer Reading">
+                        <group>
+                            <field name="primary_meter_type" readonly="1" string="Meter Type"/>
+                            <field name="primary_meter_uom" readonly="1" string="Unit"/>
+                            <field name="primary_meter_api_driven" readonly="1"
+                                   widget="boolean_toggle" string="API Driven"/>
+                        </group>
+                        <group>
+                            <field name="starting_odometer" string="Starting"
                                    readonly="state != 'draft'"/>
-                            <!--
-                                Ending Odometer:
-                                Filled by workshop user.
-                                Only editable while in_progress.
-                                On complete, written back to
-                                fleet.asset.odometer (via sudo for API meters).
-                            -->
-                            <field name="ending_odometer"
-                                   string="Ending Odometer / Current Reading"
-                                   readonly="state == 'done'"
-                                   help="Enter the current meter reading at completion.
-This will update the Asset Odometer record.
-For API-driven meters, this manual entry takes precedence."/>
-                            <field name="odometer_updated"
-                                   readonly="1"
-                                   widget="boolean_toggle"
-                                   string="Odometer Written Back"/>
-                        </group>
-                    </group>
-
-                    <!-- TIMELINE -->
-                    <group string="Timeline">
-                        <group>
-                            <field name="start_date"/>
-                        </group>
-                        <group>
-                            <field name="end_date"/>
+                            <field name="ending_odometer" string="Ending"
+                                   readonly="state == 'done'"/>
+                            <field name="odometer_updated" readonly="1"
+                                   widget="boolean_toggle" string="Written Back"/>
                         </group>
                     </group>
 
                     <!-- NOTEBOOK -->
                     <notebook>
-                        <page string="Materials">
-                            <field name="line_ids"
-                                   readonly="state == 'done'">
+
+                        <!-- Parts / Materials Tab -->
+                        <page string="Parts Used">
+                            <field name="line_ids" readonly="state == 'done'">
                                 <list editable="bottom">
-                                    <field name="product_id"/>
-                                    <field name="description"/>
-                                    <field name="qty"/>
-                                    <field name="uom_id" readonly="1"/>
-                                    <field name="price_unit"/>
-                                    <field name="subtotal" readonly="1"/>
+                                    <field name="product_id" string="Part"/>
+                                    <field name="description" string="Name"/>
+                                    <field name="qty" string="Used"/>
+                                    <field name="uom_id" readonly="1" string="UOM"/>
+                                    <field name="price_unit" string="Unit Cost"/>
+                                    <field name="subtotal" readonly="1" string="Cost"/>
                                 </list>
                             </field>
-                        </page>
-
-                        <page string="Cost Summary">
-                            <group>
-                                <field name="total_qty" readonly="1"/>
-                                <field name="total_material_cost"
-                                       readonly="1" widget="monetary"/>
+                            <group class="oe_subtotal_footer">
+                                <field name="total_material_cost" readonly="1"
+                                       string="Parts Total" widget="monetary"/>
                             </group>
                         </page>
 
+                        <!-- Labor Details Tab (NEW) -->
+                        <page string="Labor Details">
+<!--                            <p class="text-muted" style="font-size:12px; margin-bottom:8px;">-->
+<!--                                Optional — fill in labor details if applicable.-->
+<!--                                Hours × Rate = Cost (auto-calculated).-->
+<!--                            </p>-->
+                            <field name="labor_ids"> <!--<field name="labor_ids" readonly="state == 'done'">-->
+                                <list editable="bottom">
+                                    <field name="labor" string="Labor"/>
+                                    <field name="description" string="Description"/>
+                                    <field name="hours" string="Hours"/>
+                                    <field name="rate" string="Rate"/>
+                                    <field name="cost" readonly="1" string="Cost"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="total_labor_cost" readonly="1"
+                                       string="Labor Total" widget="monetary"/>
+                            </group>
+                        </page>
+
+                        <!-- Cost Summary Tab -->
+                        <page string="Cost Summary">
+                            <group>
+                                <group string="Breakdown">
+                                    <field name="total_material_cost" readonly="1"
+                                           string="Parts" widget="monetary"/>
+                                    <field name="total_labor_cost" readonly="1"
+                                           string="Labor" widget="monetary"/>
+                                    <field name="grand_total" readonly="1"
+                                           string="TOTAL" widget="monetary"/>
+                                </group>
+                                <group string="Technician Notes (for PDF)">
+                                    <field name="technician_notes" nolabel="1"
+                                           placeholder="Enter technician notes here..."/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- Additional Info -->
                         <page string="Additional Info">
                             <group>
                                 <field name="picking_id" readonly="1"/>
+                                <field name="root_cause" readonly="1"/>
                             </group>
                         </page>
+
                     </notebook>
                 </sheet>
                 <chatter/>
@@ -206,7 +211,6 @@ For API-driven meters, this manual entry takes precedence."/>
                 <field name="vehicle_id"/>
                 <field name="technician_id"/>
                 <field name="job_sheet_id"/>
-
                 <filter name="draft" string="Draft"
                         domain="[('state','=','draft')]"/>
                 <filter name="in_progress" string="In Progress"
@@ -215,12 +219,6 @@ For API-driven meters, this manual entry takes precedence."/>
                         domain="[('state','=','done')]"/>
                 <filter name="cancelled" string="Cancelled"
                         domain="[('state','=','cancel')]"/>
-                <separator/>
-                <filter name="odo_not_updated"
-                        string="Odometer Not Updated"
-                        domain="[('state','=','done'),
-                                 ('odometer_updated','=',False)]"/>
-
                 <group string="Group By">
                     <filter name="group_vehicle" string="Vehicle"
                             context="{'group_by': 'vehicle_id'}"/>

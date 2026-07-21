@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 
@@ -11,44 +10,27 @@ class SparePartDemand(models.Model):
 
     name = fields.Char(default='New', tracking=True)
     date = fields.Date(default=fields.Date.today, tracking=True)
-
     vehicle_id = fields.Many2one('fleet.vehicle', store=True, tracking=True)
     project_id = fields.Many2one(
-        'project.project', related='vehicle_id.project_id', store=True,
-    )
+        'project.project', related='vehicle_id.project_id', store=True)
     workshop_id = fields.Many2one('workshop.branch')
     diagnosis_id = fields.Many2one('workshop.diagnosis')
     job_sheet_id = fields.Many2one(
-        'workshop.job.sheet', required=True, tracking=True,
-    )
+        'workshop.job.sheet', required=True, tracking=True)
     requested_by = fields.Many2one(
-        'res.users', default=lambda self: self.env.user,
-    )
+        'res.users', default=lambda self: self.env.user)
 
-    # ─────────────────────────────────────────────
-    # LINES
-    # ─────────────────────────────────────────────
     line_ids = fields.One2many(
-        'spare.part.demand.line', 'demand_id', string='Spare Parts',
-    )
+        'spare.part.demand.line', 'demand_id', string='Spare Parts')
     total_qty = fields.Float(compute='_compute_totals', store=True)
     total_cost = fields.Float(compute='_compute_totals', store=True)
 
-    # ─────────────────────────────────────────────
-    # STATUS
-    # ─────────────────────────────────────────────
     state = fields.Selection([
-        ('draft', 'Draft'),
-        ('approved', 'Approved'),
-        ('issued', 'Issued'),
-        ('cancel', 'Cancelled'),
+        ('draft', 'Draft'), ('approved', 'Approved'),
+        ('issued', 'Issued'), ('cancel', 'Cancelled'),
     ], default='draft', tracking=True)
 
     allocation_count = fields.Integer(compute='_compute_alloc')
-
-    # ─────────────────────────────────────────────
-    # COMPUTES
-    # ─────────────────────────────────────────────
 
     def _compute_alloc(self):
         for rec in self:
@@ -62,23 +44,14 @@ class SparePartDemand(models.Model):
             rec.total_qty = sum(rec.line_ids.mapped('qty'))
             rec.total_cost = sum(rec.line_ids.mapped('subtotal'))
 
-    # ─────────────────────────────────────────────
-    # SEQUENCE
-    # ─────────────────────────────────────────────
-
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = (
                     self.env['ir.sequence'].next_by_code('spare.part.demand')
-                    or 'SPD'
-                )
+                    or 'SPD')
         return super().create(vals_list)
-
-    # ─────────────────────────────────────────────
-    # WORKFLOW
-    # ─────────────────────────────────────────────
 
     def action_approve(self):
         for rec in self:
@@ -99,11 +72,14 @@ class SparePartDemand(models.Model):
     def action_view_allocation(self):
         return {
             'type': 'ir.actions.act_window',
+            'name': 'Spare Part Allocations',
             'res_model': 'spare.part.allocation',
             'view_mode': 'list,form',
             'domain': [('demand_id', '=', self.id)],
+            'context': {'default_demand_id': self.id},
         }
 
+    # FIX 3: pass unit_price from demand lines → allocation lines
     def action_create_allocation(self):
         self.ensure_one()
         warehouse = self.env['stock.warehouse'].search([], limit=1)
@@ -117,6 +93,7 @@ class SparePartDemand(models.Model):
                 'allocation_id': allocation.id,
                 'product_id': line.product_id.id,
                 'qty': line.qty,
+                'unit_price': line.price_unit,    # FIX 3: was not passed
             })
         return {
             'type': 'ir.actions.act_window',
@@ -134,17 +111,17 @@ class SparePartDemandLine(models.Model):
     product_id = fields.Many2one('product.product', required=True)
     description = fields.Char()
     qty = fields.Float(default=1.0)
-    price_unit = fields.Float(string='Price Unit')
+    price_unit = fields.Float(string='Unit Cost', digits='Product Price')
     uom_id = fields.Many2one(
-        'uom.uom', related='product_id.uom_id', store=True,
-    )
+        'uom.uom', related='product_id.uom_id', store=True)
     subtotal = fields.Float(compute='_compute_subtotal', store=True)
 
     @api.onchange('product_id')
     def _onchange_product(self):
         for rec in self:
             if rec.product_id:
-                rec.price_unit = rec.product_id.standard_price
+                # Use ORM — handles jsonb standard_price in Odoo 18
+                rec.price_unit = rec.product_id.standard_price or 0.0
                 rec.description = rec.product_id.name
 
     @api.depends('qty', 'price_unit')

@@ -6,6 +6,7 @@ access_diagnosis,workshop.diagnosis,model_workshop_diagnosis,base.group_user,1,1
 access_diagnosis_line,workshop.diagnosis.line,model_workshop_diagnosis_line,base.group_user,1,1,1,1
 access_work_order,work.order,model_workshop_work_order,base.group_user,1,1,1,1
 access_work_order_line,work.order.line,model_workshop_work_order_line,base.group_user,1,1,1,1
+access_work_order_labor,work.order.labor,model_workshop_work_order_labor,base.group_user,1,1,1,1
 access_spare_demand,spare.demand,model_spare_part_demand,base.group_user,1,1,1,1
 access_spare_demand_line,spare.part.demand.line,model_spare_part_demand_line,base.group_user,1,1,1,1
 access_spare_part_allocation,spare.part.allocation,model_spare_part_allocation,base.group_user,1,1,1,1

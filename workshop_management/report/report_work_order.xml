@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================ -->
+    <!-- REPORT ACTION                                                 -->
+    <!-- ============================================================ -->
+    <record id="action_report_work_order" model="ir.actions.report">
+        <field name="name">Work Order</field>
+        <field name="model">workshop.work.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">workshop_management.report_work_order_template</field>
+        <field name="report_file">workshop_management.report_work_order_template</field>
+        <field name="print_report_name">'Work Order - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_workshop_work_order"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_us"/>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- QWEB REPORT TEMPLATE                                         -->
+    <!-- ============================================================ -->
+    <template id="report_work_order_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 11px; color: #000;">
+
+                        <!-- ── Page header breadcrumb ─────────────────── -->
+                        <div style="font-style: italic; font-weight: bold; margin-bottom: 6px; font-size: 11px;">
+                            \<t t-esc="env.company.name"/>\<t t-esc="o.workshop_id.name or 'Workshop'"/>
+                        </div>
+
+                        <!-- ── Work Order # title bar ─────────────────── -->
+                        <div style="background-color: #999999; padding: 6px 10px; margin-bottom: 8px;">
+                            <span style="font-size: 16px; font-style: italic; font-weight: bold; color: #000;">
+                                Work Order #: <t t-esc="o.name"/>
+                            </span>
+                        </div>
+
+                        <!-- ── Two-column header block ────────────────── -->
+                        <table style="width:100%; margin-bottom:10px; border-collapse:collapse;">
+                            <tr>
+                                <!-- Left: Issued/Completed/Vendor/Notes -->
+                                <td style="width:45%; vertical-align:top; padding-right:10px;">
+                                    <table style="font-size:11px;">
+                                        <tr>
+                                            <td style="font-weight:bold; padding-right:6px; white-space:nowrap;">Issued:</td>
+                                            <td><t t-esc="o.start_date and o.start_date.strftime('%d/%m/%Y') or ''"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight:bold; padding-right:6px;">Completed:</td>
+                                            <td><t t-esc="o.end_date and o.end_date.strftime('%d/%m/%Y') or ''"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight:bold; padding-right:6px;">Kilometers</td>
+                                            <td><t t-if="o.vehicle_kilometers" t-esc="'{:,.0f}'.format(o.vehicle_kilometers)"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight:bold; padding-right:6px;">Vendor:</td>
+                                            <td><t t-esc="o.vendor or ''"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight:bold; padding-right:6px; white-space:nowrap;">Assigned To:</td>
+                                            <td><t t-esc="o.assigned_to or ''"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight:bold; padding-right:6px; vertical-align:top;">Notes:</td>
+                                            <td style="white-space:pre-wrap;"><t t-esc="o.complaint or ''"/></td>
+                                        </tr>
+                                    </table>
+                                </td>
+
+                                <!-- Right: Vehicle info box -->
+                                <td style="width:55%; vertical-align:top;">
+                                    <table style="width:100%; border:1px solid #ccc; border-collapse:collapse;">
+                                        <!-- Vehicle name header -->
+                                        <tr>
+                                            <td colspan="4" style="text-align:center; font-weight:bold; font-style:italic; font-size:12px; padding:4px 8px; border-bottom:1px solid #ccc;">
+                                                <t t-esc="o.vehicle_id.name or ''"/>
+                                            </td>
+                                        </tr>
+                                        <!-- Kilometers / Type row -->
+                                        <tr>
+                                            <td style="font-weight:bold; padding:3px 6px; white-space:nowrap;">Kilometers</td>
+                                            <td style="padding:3px 6px;">
+                                                <t t-if="o.vehicle_kilometers" t-esc="'{:,.0f}'.format(o.vehicle_kilometers)"/>
+                                            </td>
+                                            <td style="font-weight:bold; padding:3px 6px;">Type:</td>
+                                            <td style="padding:3px 6px;"><t t-esc="o.vehicle_type or ''"/></td>
+                                        </tr>
+                                        <!-- Unit # / Operator row -->
+                                        <tr>
+                                            <td style="font-weight:bold; padding:3px 6px; white-space:nowrap;">Unit #:</td>
+                                            <td style="padding:3px 6px;"><t t-esc="o.vehicle_id.name or ''"/></td>
+                                            <td style="font-weight:bold; padding:3px 6px;">Operator:</td>
+                                            <td style="padding:3px 6px;"><t t-esc="o.vehicle_operator or ''"/></td>
+                                        </tr>
+                                        <!-- Tag # / Serial # row -->
+                                        <tr>
+                                            <td style="font-weight:bold; padding:3px 6px;">Tag #:</td>
+                                            <td style="padding:3px 6px;"><t t-esc="o.vehicle_tag or ''"/></td>
+                                            <td style="font-weight:bold; padding:3px 6px; white-space:nowrap;">Serial #:</td>
+                                            <td style="padding:3px 6px;"><t t-esc="o.vehicle_serial or ''"/></td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- ── Repair Maintenance table ───────────────── -->
+                        <t t-if="o.complaint">
+                            <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+                                <thead>
+                                    <tr style="background-color:#e0e0e0;">
+                                        <th style="text-align:left; padding:4px 6px; font-size:11px; font-weight:bold; width:70%;">
+                                            Repair Maintenance
+                                        </th>
+                                        <th style="text-align:left; padding:4px 6px; font-size:11px; font-style:italic;">Type</th>
+                                        <th style="text-align:right; padding:4px 6px; font-size:11px; font-style:italic;">Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="padding:4px 6px;">
+                                            <span style="margin-right:6px;">&#x2612;</span>
+                                            <t t-esc="o.complaint"/>
+                                        </td>
+                                        <td style="padding:4px 6px;"></td>
+                                        <td style="text-align:right; padding:4px 6px;">
+                                            <t t-esc="env.company.currency_id.symbol"/>0.00
+                                        </td>
+                                    </tr>
+                                    <tr style="font-weight:bold; border-top:1px solid #ccc;">
+                                        <td style="padding:4px 6px;">Total:</td>
+                                        <td></td>
+                                        <td style="text-align:right; padding:4px 6px;">
+                                            <t t-esc="env.company.currency_id.symbol"/>0.00
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- ── Parts table ───────────────────────────── -->
+                        <t t-if="o.line_ids">
+                            <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+                                <thead>
+                                    <tr style="border-bottom:1px solid #ccc;">
+                                        <th style="text-align:left; padding:4px 6px; font-style:italic; width:28%;">Part</th>
+                                        <th style="text-align:left; padding:4px 6px; font-style:italic; width:32%;">Name</th>
+                                        <th style="text-align:center; padding:4px 6px; font-style:italic; width:8%;">Used</th>
+                                        <th style="text-align:right; padding:4px 6px; font-style:italic; width:16%;">Unit Cost</th>
+                                        <th style="text-align:right; padding:4px 6px; font-style:italic; width:16%;">Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="o.line_ids" t-as="line">
+                                        <tr>
+                                            <td style="padding:3px 6px;">
+                                                <t t-esc="line.product_id.default_code or line.product_id.name or ''"/>
+                                            </td>
+                                            <td style="padding:3px 6px;">
+                                                <t t-esc="line.description or line.product_id.name or ''"/>
+                                            </td>
+                                            <td style="text-align:center; padding:3px 6px;">
+                                                <t t-esc="'{:g}'.format(line.qty)"/>
+                                            </td>
+                                            <td style="text-align:right; padding:3px 6px;">
+                                                <t t-esc="env.company.currency_id.symbol"/>
+                                                <t t-esc="'{:,.2f}'.format(line.price_unit)"/>
+                                            </td>
+                                            <td style="text-align:right; padding:3px 6px;">
+                                                <t t-esc="'{:,.2f}'.format(line.subtotal)"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <tr style="font-weight:bold; border-top:1px solid #ccc;">
+                                        <td colspan="4" style="padding:4px 6px;">Total:</td>
+                                        <td style="text-align:right; padding:4px 6px;">
+                                            <t t-esc="env.company.currency_id.symbol"/>
+                                            <t t-esc="'{:,.2f}'.format(o.total_material_cost)"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- ── Labor table (only if labor lines exist) ── -->
+                        <t t-if="o.labor_ids">
+                            <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+                                <thead>
+                                    <tr style="border-bottom:1px solid #ccc;">
+                                        <th style="text-align:left; padding:4px 6px; font-style:italic; width:20%;">Labor</th>
+                                        <th style="text-align:left; padding:4px 6px; font-style:italic; width:40%;">Description</th>
+                                        <th style="text-align:center; padding:4px 6px; font-style:italic; width:12%;">Hours</th>
+                                        <th style="text-align:right; padding:4px 6px; font-style:italic; width:14%;">Rate</th>
+                                        <th style="text-align:right; padding:4px 6px; font-style:italic; width:14%;">Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="o.labor_ids" t-as="lab">
+                                        <tr>
+                                            <td style="padding:3px 6px;"><t t-esc="lab.labor"/></td>
+                                            <td style="padding:3px 6px;"><t t-esc="lab.description or ''"/></td>
+                                            <td style="text-align:center; padding:3px 6px;">
+                                                <t t-esc="'{:g}'.format(lab.hours)"/>
+                                            </td>
+                                            <td style="text-align:right; padding:3px 6px;">
+                                                <t t-esc="env.company.currency_id.symbol"/>
+                                                <t t-esc="'{:,.2f}'.format(lab.rate)"/>
+                                            </td>
+                                            <td style="text-align:right; padding:3px 6px;">
+                                                <t t-esc="'{:,.2f}'.format(lab.cost)"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <tr style="font-weight:bold; border-top:1px solid #ccc;">
+                                        <td colspan="4" style="padding:4px 6px;">Total:</td>
+                                        <td style="text-align:right; padding:4px 6px;">
+                                            <t t-esc="env.company.currency_id.symbol"/>
+                                            <t t-esc="'{:,.2f}'.format(o.total_labor_cost)"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- ── Technician Notes + Cost Summary ─────────── -->
+                        <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+                            <tr>
+                                <!-- Left: Technician Notes -->
+                                <td style="width:60%; vertical-align:top; padding-right:15px;">
+                                    <p style="font-style:italic; font-weight:bold; margin:0 0 6px 0;">
+                                        Technician Notes:
+                                        <span style="border-bottom:1px solid #000; display:inline-block; width:70%;"></span>
+                                    </p>
+                                    <t t-if="o.technician_notes">
+                                        <p style="white-space:pre-wrap; margin:4px 0;">
+                                            <t t-esc="o.technician_notes"/>
+                                        </p>
+                                    </t>
+                                    <!-- blank lines -->
+                                    <p style="border-bottom:1px solid #000; margin:10px 0;">&#160;</p>
+                                    <p style="border-bottom:1px solid #000; margin:10px 0;">&#160;</p>
+                                    <p style="border-bottom:1px solid #000; margin:10px 0;">&#160;</p>
+                                    <p style="border-bottom:1px solid #000; margin:10px 0;">&#160;</p>
+                                </td>
+
+                                <!-- Right: Cost summary box -->
+                                <td style="width:40%; vertical-align:top;">
+                                    <table style="width:100%; border:1px solid #ccc; border-collapse:collapse; font-size:11px;">
+                                        <tr>
+                                            <td style="padding:3px 8px;">PM:</td>
+                                            <td style="text-align:right; padding:3px 8px;">
+                                                <t t-esc="env.company.currency_id.symbol"/>0.00
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:3px 8px;">Repairs:</td>
+                                            <td style="text-align:right; padding:3px 8px;">
+                                                <t t-esc="env.company.currency_id.symbol"/>0.00
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:3px 8px;">Parts:</td>
+                                            <td style="text-align:right; padding:3px 8px;">
+                                                <t t-esc="env.company.currency_id.symbol"/>
+                                                <t t-esc="'{:,.2f}'.format(o.total_material_cost)"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:3px 8px;">Labor:</td>
+                                            <td style="text-align:right; padding:3px 8px;">
+                                                <t t-esc="env.company.currency_id.symbol"/>
+                                                <t t-esc="'{:,.2f}'.format(o.total_labor_cost)"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:3px 8px;">Custom</td>
+                                            <td style="text-align:right; padding:3px 8px;">
+                                                <t t-esc="env.company.currency_id.symbol"/>0.00
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding:3px 8px;">Taxes:</td>
+                                            <td style="text-align:right; padding:3px 8px;">
+                                                <t t-esc="env.company.currency_id.symbol"/>0.00
+                                            </td>
+                                        </tr>
+                                        <tr style="border-top:1px solid #ccc; font-weight:bold;">
+                                            <td style="padding:5px 8px;">TOTAL:</td>
+                                            <td style="text-align:right; padding:5px 8px;">
+                                                <t t-esc="env.company.currency_id.symbol"/>
+                                                <t t-esc="'{:,.2f}'.format(o.grand_total)"/>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- ── End Work Order footer ──────────────────── -->
+                        <div style="text-align:center; margin-top:20px;">
+                            <p style="font-style:italic; font-weight:bold; font-size:14px; margin:0;">
+                                *** End Work Order # ***
+                            </p>
+                            <p style="font-size:14px; font-weight:bold; margin:4px 0;">
+                                <t t-esc="o.name"/>
+                            </p>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- ir.model.access entries for new labor model                  -->
+    <!-- Add these lines to security/ir.model.access.csv:            -->
+    <!-- access_wo_labor,wo.labor,model_workshop_work_order_labor,    -->
+    <!--   base.group_user,1,1,1,1                                    -->
+    <!-- ============================================================ -->
+
+</odoo>
