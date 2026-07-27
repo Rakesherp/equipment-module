@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================ -->
+    <!-- WIZARD FORM — Full Workflow Automation                        -->
+    <!-- ============================================================ -->
+    <record id="view_workshop_workflow_wizard_form" model="ir.ui.view">
+        <field name="name">workshop.workflow.automation.form</field>
+        <field name="model">workshop.workflow.automation</field>
+        <field name="arch" type="xml">
+            <form string="Run Full Workshop Workflow">
+                <sheet>
+                    <div class="oe_title">
+                        <h2>Full Workshop Workflow Automation</h2>
+                        <p class="text-muted" style="font-size:13px;">
+                            This will automatically run all 4 post-import steps
+                            for the selected Job Sheet in sequence.
+                        </p>
+                    </div>
+
+                    <group>
+                        <field name="job_sheet_id"
+                               options="{'no_create': True}"/>
+                    </group>
+
+                    <!-- Preview summary -->
+                    <group string="What will happen">
+                        <field name="summary" nolabel="1"
+                               widget="text" readonly="1"
+                               style="font-family: monospace; font-size: 12px; background: #f8f9fa; padding: 10px;"/>
+                    </group>
+
+                    <!-- Step controls -->
+                    <group string="Skip Options (if steps already done)">
+                        <group>
+                            <field name="skip_stock" widget="boolean_toggle"
+                                   string="Skip 4b: Stock Consumption"/>
+                            <field name="skip_journal" widget="boolean_toggle"
+                                   string="Skip 4c: Journal Posting"/>
+                        </group>
+                        <group>
+                            <field name="skip_wo_complete" widget="boolean_toggle"
+                                   string="Skip 4a: Complete Work Orders"/>
+                        </group>
+                    </group>
+
+                    <!-- Warning if already done -->
+                    <div class="alert alert-warning" role="alert"
+                         invisible="already_done == False">
+                        <i class="fa fa-exclamation-triangle"
+                           title="Warning"/>
+                        <strong> This Job Sheet is already Done.</strong>
+                        Some steps may be skipped if already completed.
+                    </div>
+
+                    <!-- Info banner -->
+                    <div class="alert alert-info" role="alert">
+                        <i class="fa fa-info-circle" title="Info"/>
+                        <strong> Steps run in order:</strong>
+                        4b Stock Issue
+                        → 4c Journal Post
+                        → 4a Complete Work Orders
+                        → ✅ Job Sheet Done
+                    </div>
+
+                </sheet>
+                <footer>
+                    <button name="action_run_workflow"
+                            string="▶  Run Full Workflow"
+                            type="object"
+                            class="btn-primary"
+                            data-hotkey="v"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- JOB SHEET — inherit form to add automation button            -->
+    <!-- ============================================================ -->
+    <record id="view_job_sheet_workflow_inherit" model="ir.ui.view">
+        <field name="name">workshop.job.sheet.workflow.button</field>
+        <field name="model">workshop.job.sheet</field>
+        <field name="inherit_id" ref="workshop_management.view_job_sheet_form"/>
+        <field name="arch" type="xml">
+            <header position="inside">
+                <!--
+                    "Run Full Workflow" button — appears in form header.
+                    Opens the wizard. Only visible when not already Done.
+                -->
+                <button name="action_open_workflow_wizard"
+                        type="object"
+                        string="⚡ Run Full Workflow"
+                        class="btn-success"
+                        invisible="state == 'done'"
+                        title="Automatically run: Stock Issue → Journal Post → Complete WO → Job Sheet Done"/>
+            </header>
+
+            <!-- Workflow status badge in smart buttons area -->
+            <div name="button_box" position="inside">
+                <button type="object"
+                        name="action_open_workflow_wizard"
+                        class="oe_stat_button"
+                        icon="fa-bolt"
+                        invisible="state == 'done'">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value">
+                            <field name="workflow_status" widget="badge"
+                                   decoration-info="workflow_status == 'pending'"
+                                   decoration-warning="workflow_status in ('stock_done','journal_done')"
+                                   decoration-success="workflow_status in ('wo_done','done')"/>
+                        </span>
+                        <span class="o_stat_text">Workflow</span>
+                    </div>
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- JOB SHEET — List view: Add "Run Workflow" to action menu      -->
+    <!-- ============================================================ -->
+    <record id="action_batch_workflow_job_sheet" model="ir.actions.server">
+        <field name="name">⚡ Run Full Workflow (Batch)</field>
+        <field name="model_id" ref="workshop_management.model_workshop_job_sheet"/>
+        <field name="binding_model_id"
+               ref="workshop_management.model_workshop_job_sheet"/>
+        <field name="binding_type">action</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_batch_workflow()</field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- ALLOCATION — inherit form: Add "Auto: Issue + Journal" button -->
+    <!-- ============================================================ -->
+    <record id="view_allocation_auto_btn_inherit" model="ir.ui.view">
+        <field name="name">spare.part.allocation.auto.button</field>
+        <field name="model">spare.part.allocation</field>
+        <field name="inherit_id"
+               ref="workshop_management.view_spare_part_allocation_form"/>
+        <field name="arch" type="xml">
+            <header position="inside">
+                <!--
+                    Single click: Allocate + Issue stock + Post Journal
+                    Replaces the need to click 3 separate buttons
+                -->
+                <button name="action_auto_issue_and_journal"
+                        type="object"
+                        string="⚡ Issue + Post Journal"
+                        class="btn-success"
+                        invisible="state in ['issued','cancel'] and journal_posted == True"
+                        title="Automatically: Allocate → Issue Stock → Post Journal Entry"/>
+            </header>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- WORK ORDER — inherit form: Add "Auto Complete" button         -->
+    <!-- ============================================================ -->
+    <record id="view_work_order_auto_btn_inherit" model="ir.ui.view">
+        <field name="name">workshop.work.order.auto.button</field>
+        <field name="model">workshop.work.order</field>
+        <field name="inherit_id"
+               ref="workshop_management.view_work_order_form"/>
+        <field name="arch" type="xml">
+            <header position="inside">
+                <!--
+                    Start + Complete in one click.
+                    Also auto-marks Job Sheet as Done when all WOs done.
+                -->
+                <button name="action_auto_complete_workflow"
+                        type="object"
+                        string="⚡ Auto Complete"
+                        class="btn-success"
+                        invisible="state in ['done','cancel']"
+                        title="Start + Complete in one click. Auto-marks Job Sheet Done if all WOs complete."/>
+            </header>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- CRON — optional scheduled automation                          -->
+    <!-- Batch-processes all approved Job Sheets daily                 -->
+    <!-- active=False — enable manually after testing                  -->
+    <!-- ============================================================ -->
+    <record id="ir_cron_workshop_workflow_batch" model="ir.cron">
+        <field name="name">Workshop: Auto-Complete Approved Job Sheets (Batch)</field>
+        <field name="model_id" ref="workshop_management.model_workshop_job_sheet"/>
+        <field name="state">code</field>
+        <field name="code">
+# Find all approved job sheets with all WOs done but JS not yet marked Done
+js_ids = env['workshop.job.sheet'].search([
+    ('state', '=', 'approved'),
+])
+for js in js_ids:
+    pending_wos = env['workshop.work.order'].search([
+        ('job_sheet_id', '=', js.id),
+        ('state', 'not in', ['done', 'cancel']),
+    ])
+    if not pending_wos:
+        try:
+            js.action_done()
+        except Exception as e:
+            pass
+        </field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">False</field>
+    </record>
+
+</odoo>

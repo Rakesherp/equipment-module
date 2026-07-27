@@ -18,6 +18,7 @@
         "views/workshop_menu.xml",
         # NEW: Work Order PDF report
         "report/report_work_order.xml",
+        "views/workflow_automation_views.xml",
     ],
     'images': ['static/description/image/icon.png'],
     'license': 'OPL-1',
