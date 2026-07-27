@@ -193,47 +193,50 @@ class FleetVehicle(models.Model):
     @api.onchange('odometer_type_ids')
     def _onchange_odometer_type_ids(self):
         """
-        When the user adds or removes an odometer type:
-        - ADD type  → append a Command.create() line to asset_odometer_ids
-        - REMOVE type → append a Command.delete() for the matching line
+        When the user adds or removes an odometer type on an EXISTING vehicle:
+        - ADD type    → create fleet.asset.odometer directly via ORM (vehicle has id)
+        - REMOVE type → unlink the matching line directly
 
-        FIX 1: Never call .new([list]) — .new() takes a single dict.
-        FIX 2: Never search with vehicle_id = NewId (record not saved yet).
-                Use self.asset_odometer_ids directly instead.
+        For NEW (unsaved) vehicles:
+        - Do nothing here — create() handles line creation after the record is saved.
+          Attempting Command.create() on a NewId vehicle causes a NOT NULL
+          constraint error on odometer_type_id because Odoo 18 tries to flush
+          the One2many insert before vehicle_id exists in the DB.
         """
+        # If the vehicle is not yet saved (NewId), skip onchange entirely.
+        # create() will handle line creation after the vehicle record is persisted.
+        if not self._origin.id:
+            return
+
+        # Existing vehicle — sync lines directly via ORM
+        vehicle_id = self._origin.id
+
+        existing = self.env['fleet.asset.odometer'].search([
+            ('vehicle_id', '=', vehicle_id),
+        ])
         existing_map = {
             line.odometer_type_id.id: line
-            for line in self.asset_odometer_ids
+            for line in existing
             if line.odometer_type_id
         }
         selected_ids = set(self.odometer_type_ids.ids)
         existing_ids = set(existing_map.keys())
 
-        commands = []
-
-        # Types to REMOVE — deselected by user
+        # Remove lines whose type was deselected
         for type_id in existing_ids - selected_ids:
-            line = existing_map[type_id]
-            # Use Command.unlink for in-memory lines (no DB id yet)
-            # Use Command.delete for persisted lines
-            # For both new (unsaved) and existing lines use delete
-            # In onchange context all lines may be NewId; Command.delete
-            # handles both in Odoo 18 onchange virtual records
-            commands.append(Command.delete(line.id))
+            existing_map[type_id].unlink()
 
-        # Types to ADD — newly selected
+        # Create lines for newly selected types
         for type_id in selected_ids - existing_ids:
             otype = self.env['fleet.odometer.type'].browse(type_id)
-            commands.append(Command.create({
+            self.env['fleet.asset.odometer'].create({
+                'vehicle_id': vehicle_id,
                 'odometer_type_id': type_id,
                 'current_value': 0.0,
                 'is_api_driven': False,
                 'is_primary': False,
                 'sequence': otype.sequence,
-            }))
-
-        if commands:
-            self.asset_odometer_ids = commands
+            })
 
     # ─────────────────────────────────────────────
     # CREATE — ensure odometer lines exist on first save

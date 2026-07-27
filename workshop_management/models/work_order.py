@@ -195,12 +195,12 @@ class WorkshopWorkOrder(models.Model):
             self.complaint = self.job_sheet_id.complaint or ''
 
     # ── Constraints ───────────────────────────────────────────────────────────
-    @api.constrains('end_date', 'start_date')
-    def _check_dates(self):
-        for rec in self:
-            if rec.end_date and rec.start_date and rec.end_date < rec.start_date:
-                raise ValidationError(
-                    _('Completed date cannot be before Issued date.'))
+    # @api.constrains('end_date', 'start_date')
+    # def _check_dates(self):
+    #     for rec in self:
+    #         if rec.end_date and rec.start_date and rec.end_date < rec.start_date:
+    #             raise ValidationError(
+    #                 _('Completed date cannot be before Issued date.'))
 
     # ── Workflow ──────────────────────────────────────────────────────────────
     def action_start(self):
