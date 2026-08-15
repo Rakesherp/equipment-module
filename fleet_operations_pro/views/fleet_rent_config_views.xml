@@ -11,6 +11,7 @@
         <field name="model">fleet.rent.config</field>
         <field name="arch" type="xml">
             <list string="Asset Rent Configurations">
+                <field name="name"/>
                 <field name="vehicle_id"/>
                 <field name="project_id" optional="show"/>
                 <field name="valid_from"/>
@@ -40,6 +41,7 @@
 
                     <group>
                         <group string="Asset &amp; Project">
+                            <field name="name"/>
                             <field name="vehicle_id"/>
                             <field name="project_id"
                                    help="Leave blank for a company-wide default rate

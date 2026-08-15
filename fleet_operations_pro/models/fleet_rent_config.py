@@ -34,6 +34,12 @@ class FleetRentConfig(models.Model):
     _description = 'Fleet Asset Rent Configuration'
     _order = 'vehicle_id, project_id desc, valid_from desc'
 
+    name = fields.Char(
+        string='Reference',
+        compute='_compute_name',
+        store=True,
+    )
+
     company_id = fields.Many2one(
         'res.company',
         string='Company',
@@ -83,6 +89,17 @@ class FleetRentConfig(models.Model):
     # ─────────────────────────────────────────────
     # CONSTRAINTS
     # ─────────────────────────────────────────────
+    @api.depends('vehicle_id', 'valid_from')
+    def _compute_name(self):
+        """Generate reference name"""
+        for record in self:
+            if record.vehicle_id:
+                name = f"{record.vehicle_id.grouping_sensor}"
+                if record.valid_from:
+                    name += f" ({record.valid_from})"
+                record.name = name
+            else:
+                record.name = 'New'
 
     @api.constrains('valid_from', 'vehicle_id', 'project_id', 'rent_uom', 'company_id')
     def _check_no_duplicate(self):

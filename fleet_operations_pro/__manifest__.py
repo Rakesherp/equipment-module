@@ -62,6 +62,7 @@ This module is standalone and does not depend on Odoo's base fleet module.
         'views/driver_views.xml',
         'views/fuel_log_views.xml',
         'views/fleet_log_sheet_views.xml',
+        'views/fleet_log_sheet_api_fields_view.xml',
         'views/fleet_subassembly.xml',
         'views/maintenance_views.xml',
         'views/cost_views.xml',

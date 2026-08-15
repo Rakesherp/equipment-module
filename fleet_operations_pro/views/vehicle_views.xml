@@ -14,6 +14,13 @@
         </field>
     </record>
 
+    <record id="action_fleet_log_sheet_vehicle" model="ir.actions.act_window">
+        <field name="name">Vehicle Log Sheets</field>
+        <field name="res_model">fleet.log.sheet</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('vehicle_id', '=', active_id)]</field>
+    </record>
+
     <!-- ============================================================ -->
     <!-- LIST VIEW (unchanged)                                         -->
     <!-- ============================================================ -->
@@ -65,9 +72,13 @@
                                 type="action" class="oe_stat_button" icon="fa-tint">
                             <field name="fuel_log_count" widget="statinfo" string="Fuel Logs"/>
                         </button>
-                        <button name="%(action_fleet_log_sheet)d"
-                                type="action" class="oe_stat_button" icon="fa-list-alt">
-                            <field name="log_sheet_count" widget="statinfo" string="Log Sheet"/>
+                        <button name="%(action_fleet_log_sheet_vehicle)d"
+                                type="action"
+                                class="oe_stat_button"
+                                icon="fa-list-alt">
+                            <field name="log_sheet_count"
+                                   widget="statinfo"
+                                   string="Log Sheet"/>
                         </button>
                         <button name="%(action_fleet_maintenance_vehicle)d"
                                 type="action" class="oe_stat_button" icon="fa-wrench">

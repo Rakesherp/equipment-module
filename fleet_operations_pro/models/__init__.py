@@ -11,6 +11,7 @@ from . import fleet_driver
 from . import fleet_driver_assignment
 from . import fleet_fuel_log
 from . import fleet_log_sheet
+from . import fleet_log_sheet_api_fields
 from . import fleet_maintenance
 from . import fleet_maintenance_type
 from . import fleet_cost_category

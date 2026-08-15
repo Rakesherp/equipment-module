@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_fleet_log_sheet_api_fields_inherit"
+            model="ir.ui.view">
+
+        <field name="name">
+            fleet.log.sheet.api.fields.inherit
+        </field>
+
+        <field name="model">fleet.log.sheet</field>
+
+        <field name="inherit_id"
+               ref="fleet_operations_pro.view_fleet_log_sheet_form"/>
+
+        <field name="arch" type="xml">
+
+            <!-- ===================================================== -->
+            <!-- API INFORMATION                                       -->
+            <!-- Insert after the Asset Rent group                    -->
+            <!-- ===================================================== -->
+
+            <xpath expr="//group[.//field[@name='journal_posted']]/parent::group"
+                   position="after">
+
+                <!-- ================================================= -->
+                <!-- API FUEL INFO                                      -->
+                <!-- ================================================= -->
+
+                <group string="API Fuel Info">
+
+                    <group>
+
+                        <field name="api_mileage_raw"
+                               string="API Mileage (km)"
+                               readonly="1"/>
+
+                        <field name="api_engine_hours_raw"
+                               string="API Engine Hours"
+                               readonly="1"/>
+
+                        <field name="initial_fuel"
+                               string="Initial Fuel (L)"/>
+
+                        <field name="filled"
+                               string="Filled Fuel (L)"/>
+
+                        <field name="fuel_consumed"
+                               string="Fuel Consumed (L)"/>
+
+                    </group>
+
+                    <group>
+
+                        <field name="final_fuel_level"
+                               string="Final Fuel (L)"/>
+
+                        <field name="mileage"
+                               string="Mileage KM/L"
+                               readonly="1"/>
+
+                        <field name="total_fillings"
+                               string="Total Filling (L)"/>
+
+                        <field name="total_thefts"
+                               string="Total Thefts (L)"/>
+
+                        <field name="stolen_fuel"
+                               string="Stolen Fuel (L)"/>
+
+                    </group>
+
+                </group>
+
+
+                <!-- ================================================= -->
+                <!-- API SOURCE DETAILS                                -->
+                <!-- ================================================= -->
+
+                <group string="API Source Details">
+
+                    <group>
+
+                        <field name="api_last_seen"
+                               string="Last Seen (API)"
+                               readonly="1"/>
+
+                        <field name="api_unit_id"
+                               string="Castlematic Unit ID"
+                               readonly="1"/>
+
+                    </group>
+
+                    <group>
+
+                        <field name="api_latitude"
+                               string="Latitude"
+                               readonly="1"/>
+
+                        <field name="api_longitude"
+                               string="Longitude"
+                               readonly="1"/>
+
+                    </group>
+
+                </group>
+
+            </xpath>
+
+        </field>
+
+    </record>
+
+</odoo>

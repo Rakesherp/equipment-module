@@ -190,22 +190,22 @@
                                    widget="boolean_toggle"/>
                         </group>
                     </group>
-                    <group string="API Fuel Info">
-                        <group>
-                            <field name="distance_travelled"/>
-                            <field name="engine_run_time"/>
-                            <field name="initial_fuel"/>
-                            <field name="filled"/>
-                            <field name="fuel_consumed"/>
-                        </group>
-                        <group>
-                            <field name="final_fuel_level"/>
-                            <field name="mileage"/>
-                            <field name="total_fillings" string="Total Filling (L)"/>
-                            <field name="total_thefts" string="Total thefts (L)"/>
-                            <field name="stolen_fuel"/>
-                        </group>
-                    </group>
+<!--                    <group string="API Fuel Info">-->
+<!--                        <group>-->
+<!--                            <field name="distance_travelled"/>-->
+<!--                            <field name="engine_run_time"/>-->
+<!--                            <field name="initial_fuel"/>-->
+<!--                            <field name="filled"/>-->
+<!--                            <field name="fuel_consumed"/>-->
+<!--                        </group>-->
+<!--                        <group>-->
+<!--                            <field name="final_fuel_level"/>-->
+<!--                            <field name="mileage"/>-->
+<!--                            <field name="total_fillings" string="Total Filling (L)"/>-->
+<!--                            <field name="total_thefts" string="Total thefts (L)"/>-->
+<!--                            <field name="stolen_fuel"/>-->
+<!--                        </group>-->
+<!--                    </group>-->
 
                 </sheet>
                 <chatter/>
