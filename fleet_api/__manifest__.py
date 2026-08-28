@@ -1,10 +1,10 @@
 {
     'name': 'Fleet API Integration',
-    'version': '1.0',
+    'version': '18.0.1.0.0',
     'summary': 'Fetch data from API and log requests',
     'author': 'Subbarao',
     'category': 'Tools',
-    'depends': ['base','fleet_operations_pro'],
+    'depends': ['base', 'mail', 'fleet_operations_pro'],
     'data': [
         'security/ir.model.access.csv',
         'views/api_log_views.xml',

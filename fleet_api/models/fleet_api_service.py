@@ -2,41 +2,53 @@
 """
 fleet_api_service.py  —  fleet_api module
 
-Castlematic Reports API integration — updated based on REAL API response analysis.
-
-FINDINGS FROM ACTUAL API RESPONSES:
-═════════════════════════════════════════════════════════════════════════════
-1. mileage.text   = CUMULATIVE total odometer (e.g. "67854 km"), NOT daily km.
-2. engine_hours   = CUMULATIVE total engine hours ("405:14:42"), NOT daily hours.
-3. mileage.timestamp  = null  (not populated by Castlematic)
-4. engine_hours.timestamp = null  (not populated by Castlematic)
-5. last_message_time.timestamp = CURRENT real time — always outside the
-   requested from_time/to_time window. Not useful for date filtering.
-6. unit_id inside each cell = vehicle's Castlematic ID — use this for
-   vehicle matching instead of name string matching.
-7. Vehicle names can contain spaces: "CGO 0313AB 25", "UBD 442W" — string
-   matching on grouping_sensor is fragile. Prefer unit_id lookup.
-
-FIXES IN THIS VERSION:
-─────────────────────────────────────────────────────────────────────────────
-FIX 1: Vehicle matching via unit_id (from response data) instead of name.
-FIX 2: Distance = today's cumulative km − yesterday log sheet's closing_odo.
-        (not meter.current_value which API-1 may have already updated today)
-FIX 3: engine_hours = cumulative hours stored as api_engine_hours_raw.
-        daily_run_hours = today_hours − yesterday log sheet's engine_hours.
-FIX 4: New fields added to log sheet: api_mileage_raw, api_engine_hours_raw,
-        api_last_seen, api_latitude, api_longitude, api_unit_id.
-FIX 5: _map_object_ids now also stores unit_id from POST response cells
-        back to fleet.vehicle.castlematic_object_id when found.
+Castlematic Reports API integration.
 
 API endpoints:
   BASE URL : https://erp.castlematic.com/api/unit
   AUTH     : x-api-key header
-  API-1    : POST /report/by-object  — every 5 min, 5 req/min rate limit
-  API-2    : POST /report/by-object  — daily cron, creates fleet.log.sheet
-  DISCOVERY: GET  /report/objects    — run once after install
+
+  API-1     : POST /report/by-object   — every 5 min, 5 req/min rate limit
+              Live odometer/engine-hour polling, one call per vehicle.
+              (Unchanged — this endpoint is not covered by the Castlematic
+              "Unit Report API" documentation; response shape confirmed
+              separately as cell objects with unit_id/lat/lon.)
+
+  API-2     : GET  /report              — daily cron, ONE call for the whole
+              fleet (documented "Unit Report API"). Creates/updates
+              fleet.log.sheet. Rows are matched to fleet.vehicle by
+              `grouping` (Castlematic's vehicle name/label) against
+              fleet.vehicle.grouping_sensor, NOT castlematic_object_id —
+              this endpoint does not return object/unit IDs.
+
+  DISCOVERY : GET  /report/objects      — run once after install
+
+── 2026-08-28 UPDATE — API-2 rebuilt against official Castlematic
+   "Unit Report API" documentation ───────────────────────────────────────────
+  1. Endpoint changed: /report/by-object (per-vehicle POST, cell response,
+     cumulative totals) → /report (single GET/POST for entire fleet, flat
+     response, PERIOD totals for the requested from_time/to_time window).
+  2. No more per-vehicle loop / 13s rate-limit sleep for API-2 — the
+     documented endpoint returns all vehicles in one call.
+  3. No more cumulative-vs-yesterday delta math — distance_travelled,
+     fuel_consumed, engine_run_time etc. are already period values.
+  4. Vehicle matching is by `grouping` (Castlematic's vehicle name/label,
+     same identifier _map_object_ids already uses), normalized (whitespace/
+     hyphens stripped, uppercased) against fleet.vehicle.grouping_sensor —
+     NOT license_plate, even though the sample value ("UBH299Y") looks
+     plate-shaped.
+  5. This endpoint does NOT return latitude/longitude, unit_id, or a
+     "last seen" timestamp. Those fields on fleet.log.sheet are left
+     untouched by API-2 — confirm with Castlematic whether API-1's
+     endpoint still provides them before relying on it for location.
+  6. Max time window enforced by the API is 48 hours (172800s) — a single
+     day's window is always safe.
+  7. On any failure (non-200 response or exception), Fleet Managers
+     (fleet_operations_pro.group_fleet_manager) are notified via an
+     internal message + a mail.activity on the sync record.
 """
 
+import re
 import requests
 import json
 import logging
@@ -47,12 +59,22 @@ from odoo import models, api, fields, _
 
 _logger = logging.getLogger(__name__)
 
-_API1_SLEEP_BETWEEN_CALLS = 13   # 60s / 5 req/min + 1s buffer
+_API1_SLEEP_BETWEEN_CALLS = 13   # 60s / 5 req/min + 1s buffer — API-1 only
+
+# HTTP status → human-readable reason, per Castlematic API documentation.
+_API_ERROR_REASONS = {
+    400: 'Bad Request — invalid JSON format or missing fields.',
+    403: 'Forbidden — missing or invalid API key.',
+    422: 'Unprocessable Entity — date range exceeds 48 hours or end_time < start_time.',
+    429: 'Too Many Requests — rate limit exceeded, retry after 1 minute.',
+    500: 'Internal Server Error — upstream Castlematic provider failure.',
+}
 
 
 class FleetAPIService(models.Model):
     _name = 'fleet.api.service'
     _description = 'Fleet API Service'
+    _inherit = ['mail.thread']
     _order = 'id desc'
 
     name = fields.Char(string='Name')
@@ -103,7 +125,9 @@ class FleetAPIService(models.Model):
         })
 
     def _save_sync_record(self, name, api_type, status, record_count):
-        self.create([{
+        """Creates the sync log record and RETURNS it (needed so callers can
+        message_post / create a mail.activity on it for failure notices)."""
+        return self.create([{
             'name': name,
             'api_type': api_type,
             'status': status,
@@ -111,9 +135,65 @@ class FleetAPIService(models.Model):
             'last_sync_datetime': fields.Datetime.now(),
         }])
 
+    # ── Failure notification ─────────────────────────────────────────────────
+    # Notifies Fleet Managers when a cron-driven API call fails outright
+    # (non-200 response or exception). Uses the existing Fleet Manager
+    # security group — no new email template / SMTP dependency required.
+
+    def _notify_api_failure(self, sync_record, api_type_label, reason):
+        managers = self.env.ref(
+            'fleet_operations_pro.group_fleet_manager', raise_if_not_found=False
+        )
+        if not managers:
+            _logger.error(
+                'Fleet API failure notification skipped — '
+                'group_fleet_manager not found. %s: %s', api_type_label, reason
+            )
+            return
+
+        manager_users = managers.users
+        if not manager_users:
+            _logger.warning(
+                'Fleet API failure notification skipped — '
+                'no users assigned to Fleet Manager group. %s: %s',
+                api_type_label, reason
+            )
+            return
+
+        body = _(
+            '<p><b>%(api)s failed.</b></p><p>%(reason)s</p>'
+            '<p>Check <b>Fleet API Logs</b> for the full request/response.</p>'
+        ) % {'api': api_type_label, 'reason': reason}
+
+        # Internal message — visible in Discuss/Inbox, works without SMTP.
+        sync_record.message_post(
+            body=body,
+            partner_ids=manager_users.partner_id.ids,
+            subtype_xmlid='mail.mt_comment',
+        )
+
+        # Activity — shows on each manager's Activities list until actioned.
+        activity_type = self.env.ref(
+            'mail.mail_activity_data_warning', raise_if_not_found=False
+        ) or self.env.ref('mail.mail_activity_data_todo')
+        for user in manager_users:
+            self.env['mail.activity'].create({
+                'res_model_id': self.env['ir.model']._get(self._name).id,
+                'res_id': sync_record.id,
+                'activity_type_id': activity_type.id,
+                'summary': f'{api_type_label} failed',
+                'note': reason,
+                'date_deadline': fields.Date.today(),
+                'user_id': user.id,
+            })
+
+        _logger.error('%s: %s — %s manager(s) notified', api_type_label, reason,
+                       len(manager_users))
+
     # ── DISCOVERY — GET /report/objects ───────────────────────────────────────
     # Run once after install, or weekly.
     # Stores castlematic_object_id on fleet.vehicle matched by name.
+    # (Unchanged — used only by API-1.)
 
     @api.model
     def sync_object_ids(self):
@@ -150,7 +230,12 @@ class FleetAPIService(models.Model):
             _logger.error('Discovery error: %s', e)
 
         self._write_log(url, {}, response_text, status_code, status, 'discovery')
-        self._save_sync_record('Object ID Discovery', 'discovery', status, record_count)
+        sync_record = self._save_sync_record('Object ID Discovery', 'discovery', status, record_count)
+        if status != 'success':
+            self._notify_api_failure(
+                sync_record, 'Object ID Discovery',
+                _API_ERROR_REASONS.get(status_code, response_text[:300] or 'Unknown error'),
+            )
         return True
 
     def _map_object_ids(self, vehicles_data):
@@ -203,6 +288,7 @@ class FleetAPIService(models.Model):
     # POST /report/by-object — window: last 5 minutes
     # mileage = cumulative total km → update fleet.asset.odometer
     # engine_hours = cumulative total → update HR meter
+    # (Unchanged — not covered by the Unit Report API documentation.)
 
     @api.model
     def fetch_live_odometers(self):
@@ -224,13 +310,18 @@ class FleetAPIService(models.Model):
                 'API-1: No vehicles with castlematic_object_id. '
                 'Run sync_object_ids() first.'
             )
-            self._save_sync_record(
+            sync_record = self._save_sync_record(
                 'API-1 Odometer Sync', 'api1_odometer', 'failed', 0
+            )
+            self._notify_api_failure(
+                sync_record, 'API-1 Odometer Sync',
+                'No vehicles have a castlematic_object_id set — run Object ID Discovery first.',
             )
             return True
 
         _logger.info('API-1: Polling %s vehicles...', len(vehicles))
         total_updated = 0
+        failed_calls = 0
 
         for idx, vehicle in enumerate(vehicles):
             if idx > 0:
@@ -261,17 +352,15 @@ class FleetAPIService(models.Model):
                         'API-1: vehicle %s → %s meter(s) updated',
                         vehicle.name, updated
                     )
-                elif status_code == 422:
-                    _logger.warning(
-                        'API-1: vehicle %s — 422 validation: %s',
-                        vehicle.name, response_text[:200]
-                    )
                 else:
+                    failed_calls += 1
                     _logger.warning(
-                        'API-1: vehicle %s — HTTP %s', vehicle.name, status_code
+                        'API-1: vehicle %s — HTTP %s: %s', vehicle.name, status_code,
+                        response_text[:200]
                     )
 
             except Exception as e:
+                failed_calls += 1
                 response_text = str(e)
                 _logger.error('API-1 vehicle %s error: %s', vehicle.name, e)
 
@@ -282,11 +371,16 @@ class FleetAPIService(models.Model):
                 'api1_odometer'
             )
 
-        self._save_sync_record(
-            'API-1 Odometer Sync', 'api1_odometer',
-            'success' if total_updated >= 0 else 'failed',
-            total_updated,
+        overall_status = 'success' if failed_calls < len(vehicles) else 'failed'
+        sync_record = self._save_sync_record(
+            'API-1 Odometer Sync', 'api1_odometer', overall_status, total_updated,
         )
+        if failed_calls:
+            self._notify_api_failure(
+                sync_record, 'API-1 Odometer Sync',
+                f'{failed_calls} of {len(vehicles)} vehicle calls failed. '
+                'Check Fleet API Logs for details.',
+            )
         return True
 
     def _process_vehicle_odometer(self, vehicle, data):
@@ -386,155 +480,199 @@ class FleetAPIService(models.Model):
         return updated
 
     # ── API-2: DAILY LOG SHEET — daily cron ───────────────────────────────────
-    # POST /report/by-object — window: yesterday 00:00 → 23:59 (local TZ)
-    # Creates/updates fleet.log.sheet with API data + raw fields.
+    # GET /report — Castlematic "Unit Report API": ONE call for the whole
+    # fleet, window: yesterday 00:00 → 23:59:59 (local TZ), max 48h span.
+    # Creates/updates fleet.log.sheet from period totals per vehicle.
 
     @api.model
     def fetch_unit_report(self):
         """
-        FIX 2: mileage = cumulative. Daily distance = today_km − yesterday_km.
-                We read yesterday's log sheet closing_odo for the delta.
-        FIX 3: engine_hours = cumulative. Daily hours = today_hr − yesterday_hr.
-        FIX 4: Store raw API values (api_mileage_raw, api_engine_hours_raw,
-                api_last_seen, api_latitude, api_longitude, api_unit_id).
+        Rebuilt against the documented Castlematic "Unit Report API"
+        (GET {base}/report). Single fleet-wide call — no per-vehicle
+        looping, no rate-limit sleep needed (5 req/min limit, we use 1).
+
+        Response shape (per documentation):
+            {
+              "from_time": ..., "to_time": ..., "count": N,
+              "summary": {...fleet totals...},
+              "data": [
+                {
+                  "grouping": "UBH299Y",              # Castlematic vehicle name
+                  "distance_travelled": "51 km",       # PERIOD value
+                  "engine_run_time": "2:05:46",         # PERIOD value
+                  "initial_fuel_level": "160 l",
+                  "filled": "0.00 l",
+                  "fuel_consumed": "21 l",
+                  "final_fuel_level": "139 l",
+                  "mileage": "2.46 km/lt",
+                  "total_fillings": "0",
+                  "total_thefts": "0",
+                  "stolen": "0.00 l"
+                }, ...
+              ]
+            }
+
+        No object_id/unit_id, no latitude/longitude in this response —
+        vehicles are matched by `grouping` against grouping_sensor, and
+        location fields on fleet.log.sheet are left untouched by this method.
         """
-        url = f"{self._get_base_url()}/report/by-object"
+        url = f"{self._get_base_url()}/report"
         user_tz_name = self.env.user.tz or 'UTC'
 
         import pytz
         tz = pytz.timezone(user_tz_name)
         today_local = datetime.now(tz).date()
-        yesterday = today_local - timedelta(days=1)
-
+        #yesterday = today_local - timedelta(days=1)
+        yesterday = today_local
         from_dt = tz.localize(datetime.combine(yesterday, time(0, 0, 0)))
         to_dt   = tz.localize(datetime.combine(yesterday, time(23, 59, 59)))
         from_ts = int(from_dt.timestamp())
         to_ts   = int(to_dt.timestamp())
 
-        vehicles = self.env['fleet.vehicle'].search([
-            ('castlematic_object_id', '!=', False),
-        ])
-
-        if not vehicles:
-            _logger.warning('API-2: No vehicles with castlematic_object_id.')
-            self._save_sync_record(
-                f'API-2 Log Sheet ({yesterday})',
-                'api2_logsheet', 'failed', 0
+        # Sanity check against the documented 48h (172800s) max window.
+        if (to_ts - from_ts) > 172800:
+            _logger.error('API-2: computed window exceeds 48h — aborting.')
+            sync_record = self._save_sync_record(
+                f'API-2 Log Sheet ({yesterday})', 'api2_logsheet', 'failed', 0
+            )
+            self._notify_api_failure(
+                sync_record, 'API-2 Daily Log Sheet',
+                'Computed date window exceeded the API\'s 48-hour limit.',
             )
             return True
 
-        _logger.info(
-            'API-2: Fetching daily summary for %s — %s vehicles',
-            yesterday, len(vehicles)
-        )
+        payload = {'from_time': from_ts, 'to_time': to_ts}
+        #print('fetch_unit_report payload', payload)
+        _logger.info('Fetch_unit_report payload %s', payload)
+        status_code = 0
+        response_text = ''
         record_count = 0
+        unmatched_groupings = []
 
-        for idx, vehicle in enumerate(vehicles):
-            if idx > 0:
-                time_module.sleep(_API1_SLEEP_BETWEEN_CALLS)
+        _logger.info('API-2: Fetching fleet-wide daily report for %s', yesterday)
 
-            object_id = int(vehicle.castlematic_object_id)
-            payload = {
-                'object_id': object_id,
-                'from_time': from_ts,
-                'to_time': to_ts,
-            }
-            status_code = 0
-            response_text = ''
+        try:
+            response = requests.get(
+                url, headers=self._get_headers(), json=payload, timeout=30,
+            )
+            status_code = response.status_code
+            response_text = response.text
 
-            try:
-                response = requests.post(
-                    url, headers=self._get_headers(),
-                    json=payload, timeout=30,
+            if status_code == 200:
+                resp_data = response.json()
+                rows = resp_data.get('data', [])
+                #print('fetch_unit_report data[].grouping ',rows)
+                _logger.info('Fetch_unit_report data[].grouping %s', rows)
+                vehicle_by_grouping = self._get_vehicle_grouping_lookup()
+                #print('vehicle_by_grouping------',vehicle_by_grouping)
+                _logger.info('vehicle_by_grouping------====== %s', vehicle_by_grouping)
+                for row in rows:
+                    vehicle = vehicle_by_grouping.get(
+                        self._normalize_grouping(row.get('grouping'))
+                    )
+                    #print('vehicle----------------',row.get('grouping'),vehicle)
+                    _logger.info('vehicle RoW########### %s', vehicle)
+                    if not vehicle:
+                        unmatched_groupings.append(row.get('grouping'))
+                        continue
+                    record_count += self._create_log_sheet_from_report_row(
+                        vehicle, row, yesterday
+                    )
+
+                if unmatched_groupings:
+                    _logger.warning(
+                        'API-2: %s row(s) had no matching vehicle '
+                        'grouping_sensor: %s', len(unmatched_groupings), unmatched_groupings
+                    )
+            else:
+                _logger.warning(
+                    'API-2: HTTP %s — %s', status_code, response_text[:300]
                 )
-                status_code = response.status_code
-                response_text = response.text
 
-                if status_code == 200:
-                    resp_data = response.json().get('data', [])
-                    created = self._create_log_sheet(vehicle, resp_data, yesterday)
-                    record_count += created
-                elif status_code == 422:
-                    _logger.warning(
-                        'API-2: vehicle %s — 422: %s',
-                        vehicle.name, response_text[:200]
-                    )
-                else:
-                    _logger.warning(
-                        'API-2: vehicle %s — HTTP %s', vehicle.name, status_code
-                    )
+        except Exception as e:
+            response_text = str(e)
+            _logger.error('API-2 error: %s', e)
 
-            except Exception as e:
-                response_text = str(e)
-                _logger.error('API-2 vehicle %s error: %s', vehicle.name, e)
+        overall_status = 'success' if status_code == 200 else 'failed'
 
-            self._write_log(
-                url, payload, response_text,
-                status_code,
-                'success' if status_code == 200 else 'failed',
-                'api2_logsheet'
+        self._write_log(
+            url, payload, response_text, status_code, overall_status, 'api2_logsheet'
+        )
+
+        sync_name = f'API-2 Log Sheet ({yesterday})'
+        if unmatched_groupings:
+            sync_name += f' — {len(unmatched_groupings)} unmatched'
+        sync_record = self._save_sync_record(
+            sync_name, 'api2_logsheet', overall_status, record_count,
+        )
+
+        if overall_status != 'success':
+            self._notify_api_failure(
+                sync_record, 'API-2 Daily Log Sheet',
+                _API_ERROR_REASONS.get(status_code, response_text[:300] or 'Unknown error'),
+            )
+        elif unmatched_groupings:
+            # Partial success — surfaced as a lower-severity note, not a
+            # full failure notification (the sync itself succeeded).
+            _logger.warning(
+                'API-2: sync succeeded but %s vehicle(s) could not be '
+                'matched — check fleet.vehicle.grouping_sensor values.', len(unmatched_groupings)
             )
 
-        self._save_sync_record(
-            f'API-2 Log Sheet ({yesterday})',
-            'api2_logsheet', 'success', record_count,
-        )
         return True
 
-    def _create_log_sheet(self, vehicle, data, log_date):
+    def _get_vehicle_grouping_lookup(self):
+        """Builds a {normalized_grouping_sensor: fleet.vehicle} dict once per
+        run, instead of searching per row.
+
+        `grouping` in the Unit Report API response is Castlematic's own
+        vehicle name/label — the same identifier already used elsewhere in
+        this module (_map_object_ids) via fleet.vehicle.grouping_sensor.
+        It is NOT the same as license_plate, even though the sample value
+        ("UBH299Y") happens to look plate-shaped.
         """
-        Create or update fleet.log.sheet from API-2 response.
+        vehicles = self.env['fleet.vehicle'].search([('grouping_sensor', '!=', False)])
+        lookup = {}
+        for v in vehicles:
+            lookup[self._normalize_grouping(v.grouping_sensor)] = v
+        return lookup
 
-        FIX 2 — Distance calculation (CUMULATIVE fix):
-          today_cumulative_km   = mileage.text parsed value
-          yesterday_closing_odo = last confirmed log sheet closing_odometer
-          distance_travelled    = today_cumulative_km - yesterday_closing_odo
+    @staticmethod
+    def _normalize_grouping(text):
+        """Strips whitespace/hyphens and uppercases for tolerant matching
+        against Castlematic's `grouping` value.
+        API sample: "UBH299Y". Stored names may contain spaces, e.g.
+        "CGO 0313AB 25", "UBD 442W" (see FIX 1 in _map_object_ids)."""
+        if not text:
+            return ''
+        return re.sub(r'[\s\-]+', '', str(text)).upper()
 
-          If no previous log sheet: use primary meter.current_value as baseline.
-          This is the only correct way since mileage = total odometer reading.
-
-        FIX 3 — Engine hours (CUMULATIVE fix):
-          today_cumulative_hr   = engine_hours.text parsed (decimal)
-          yesterday_engine_hr   = previous log sheet api_engine_hours_raw
-          daily_run_hours       = today_cumulative_hr - yesterday_cumulative_hr
-          end_hour              = start_hour + daily_run_hours
-
-        FIX 4 — Raw API fields stored on log sheet for traceability.
+    def _create_log_sheet_from_report_row(self, vehicle, row, log_date):
         """
+        Create or update fleet.log.sheet from a Castlematic Unit Report API
+        row. All numeric fields in this response are PERIOD values for the
+        requested from_time/to_time window (not cumulative totals), so no
+        day-over-day delta calculation is needed here.
+
+        NOTE: this response has no latitude/longitude/unit_id/last-seen —
+        those fields are intentionally left out of log_vals.
+        """
+        print('_create_log_sheet_from_report_row',)
         log_sheet_obj = self.env['fleet.log.sheet']
 
-        if not data:
-            _logger.info(
-                'API-2: No data rows for vehicle %s on %s', vehicle.name, log_date
-            )
-            return 0
+        distance = self._parse_unit_value(row.get('distance_travelled'))
+        engine_run_hours = self._parse_engine_hours(row.get('engine_run_time'))
+        initial_fuel = self._parse_unit_value(row.get('initial_fuel_level'))
+        filled = self._parse_unit_value(row.get('filled'))
+        fuel_consumed = self._parse_unit_value(row.get('fuel_consumed'))
+        final_fuel_level = self._parse_unit_value(row.get('final_fuel_level'))
+        mileage = self._parse_unit_value(row.get('mileage'))
+        total_fillings = int(row.get('total_fillings') or 0)
+        total_thefts = int(row.get('total_thefts') or 0)
+        stolen_fuel = self._parse_unit_value(row.get('stolen'))
 
-        # Use last row (most recent reading in the window)
-        row = data[-1]
-
-        # ── Parse raw API values ─────────────────────────────────────────────
-        mileage_cell = row.get('mileage') or {}
-        hours_cell   = row.get('engine_hours') or {}
-        lmt_cell     = row.get('last_message_time') or {}
-
-        api_mileage_raw    = mileage_cell.get('text', '')
-        api_eng_hours_raw  = hours_cell.get('text', '')
-        api_last_seen      = lmt_cell.get('text', '')
-        api_latitude       = lmt_cell.get('latitude') or 0.0
-        api_longitude      = lmt_cell.get('longitude') or 0.0
-        # FIX 1: unit_id from response for traceability
-        api_unit_id        = (
-            mileage_cell.get('unit_id')
-            or lmt_cell.get('unit_id')
-            or 0
-        )
-
-        # Parse cumulative values
-        today_km = self._parse_mileage(api_mileage_raw)
-        today_hr = self._parse_engine_hours(api_eng_hours_raw)
-
-        # ── FIX 2: Calculate daily distance ──────────────────────────────────
-        # Look for PREVIOUS day's confirmed/done log sheet for baseline km
+        # Opening odometer: previous confirmed/done log sheet's closing value,
+        # falling back to the vehicle's primary meter if none exists yet.
         prev_log = log_sheet_obj.search([
             ('vehicle_id', '=', vehicle.id),
             ('date', '<', log_date),
@@ -543,70 +681,59 @@ class FleetAPIService(models.Model):
 
         if prev_log and prev_log.closing_odometer > 0:
             opening_odo = prev_log.closing_odometer
-            _logger.info(
-                'API-2: %s baseline km from log sheet %s: %s',
-                vehicle.name, prev_log.name, opening_odo
-            )
         else:
-            # Fallback: primary meter current value (before today's API-1 update)
             primary_meter = self.env['fleet.asset.odometer'].search([
                 ('vehicle_id', '=', vehicle.id),
                 ('is_primary', '=', True),
             ], limit=1)
             opening_odo = primary_meter.current_value if primary_meter else 0.0
-            _logger.info(
-                'API-2: %s no prev log sheet — using primary meter: %s',
-                vehicle.name, opening_odo
-            )
 
-        closing_odo = today_km if today_km > 0 else opening_odo
-        # FIX 2: distance = cumulative today − cumulative yesterday
-        distance = max(0.0, closing_odo - opening_odo)
+        closing_odo = opening_odo + distance
 
-        # ── FIX 3: Calculate daily engine run hours ───────────────────────────
-        if prev_log and hasattr(prev_log, 'api_engine_hours_raw') and prev_log.api_engine_hours_raw:
-            yesterday_hr = self._parse_engine_hours(prev_log.api_engine_hours_raw)
-        else:
-            yesterday_hr = 0.0
-
-        daily_run_hours = max(0.0, today_hr - yesterday_hr)
         start_hour = 7.0
-        end_hour   = round(start_hour + daily_run_hours, 4)
+        end_hour = round(start_hour + engine_run_hours, 4)
 
         _logger.info(
-            'API-2: %s | date=%s | km: %s→%s (dist=%s) | '
-            'eng_hr: %s→%s (daily=%s) | lat=%s lon=%s',
-            vehicle.name, log_date,
-            opening_odo, closing_odo, distance,
-            yesterday_hr, today_hr, daily_run_hours,
-            api_latitude, api_longitude,
+            'API-2: %s | date=%s | dist=%s km | fuel: %s→%s (consumed=%s) | '
+            'engine_run=%sh | mileage=%s',
+            vehicle.name, log_date, distance,
+            initial_fuel, final_fuel_level, fuel_consumed,
+            engine_run_hours, mileage,
         )
 
-        # ── FIX 4: Build log sheet vals with raw API fields ───────────────────
         log_vals = {
-            'vehicle_id':     vehicle.id,
-            'date':           log_date,
+            'vehicle_id': vehicle.id,
+            'date': log_date,
             'driver_id': (
                 vehicle.current_driver_id.id
                 if hasattr(vehicle, 'current_driver_id') and vehicle.current_driver_id
                 else False
             ),
-            'project_id': (
-                vehicle.project_id.id if vehicle.project_id else False
-            ),
+            'project_id': vehicle.project_id.id if vehicle.project_id else False,
             'opening_odometer': opening_odo,
             'closing_odometer': closing_odo,
-            'start_hour':       start_hour,
-            'end_hour':         end_hour,
-            'productivity':     distance,
-            'remarks':          f'Auto-created by Castlematic API-2 for {log_date}',
-            # ── FIX 4: Raw API traceability fields ────────────────────────────
-            'api_mileage_raw':       api_mileage_raw,
-            'api_engine_hours_raw':  api_eng_hours_raw,
-            'api_last_seen':         api_last_seen,
-            'api_latitude':          api_latitude,
-            'api_longitude':         api_longitude,
-            'api_unit_id':           api_unit_id,
+            # distance_travelled is compute(store=True) from opening/closing
+            # odometer on fleet.log.sheet — not set directly, it will derive
+            # to the same value since closing_odo = opening_odo + distance.
+            'start_hour': start_hour,
+            'end_hour': end_hour,
+            'engine_run_time': round(engine_run_hours, 4),
+            'initial_fuel': initial_fuel,
+            'filled': filled,
+            'fuel_consumed': fuel_consumed,
+            'final_fuel_level': final_fuel_level,
+            'mileage': mileage,
+            'total_fillings': total_fillings,
+            'total_thefts': total_thefts,
+            'stolen_fuel': stolen_fuel,
+            'productivity': distance,
+            'remarks': f'Auto-created by Castlematic Unit Report API for {log_date}',
+            # Traceability: store the raw distance string for audit purposes.
+            # NOTE: api_last_seen / api_latitude / api_longitude / api_unit_id
+            # are deliberately NOT set here — this endpoint doesn't return
+            # them. Do not overwrite values that API-1 may have set.
+            'api_mileage_raw': row.get('distance_travelled') or '',
+            'api_engine_hours_raw': row.get('engine_run_time') or '',
         }
 
         existing = log_sheet_obj.search([
@@ -641,7 +768,7 @@ class FleetAPIService(models.Model):
     @staticmethod
     def _parse_mileage(text):
         """
-        Parse cumulative mileage from API response.
+        Parse cumulative mileage from the API-1 (/report/by-object) response.
         Input:  "67854 km"  or  "67854.5 km"
         Output: 67854.0 (float) — total odometer reading
         """
@@ -656,9 +783,11 @@ class FleetAPIService(models.Model):
     @staticmethod
     def _parse_engine_hours(text):
         """
-        Parse cumulative engine hours from API response.
-        Input:  "405:14:42"  (HH:MM:SS — hours can exceed 24)
-        Output: 405.245 (decimal hours) — total lifetime engine hours
+        Parse an H:MM:SS / HH:MM:SS duration into decimal hours.
+        Used for API-1's cumulative engine_hours AND API-2's period
+        engine_run_time — both use the same "H:MM:SS" text format.
+        Input:  "2:05:46"  or  "405:14:42"
+        Output: 2.0961... / 405.245... (decimal hours)
         """
         if not text:
             return 0.0
@@ -671,3 +800,18 @@ class FleetAPIService(models.Model):
         except (ValueError, IndexError):
             _logger.warning('_parse_engine_hours: cannot parse "%s"', text)
             return 0.0
+
+    @staticmethod
+    def _parse_unit_value(text):
+        """
+        Generic numeric parser for API-2's "<number> <unit>" strings.
+        Handles: "121 km", "53 l", "2.46 km/lt", "0.00 l", "919 l".
+        Output: leading float, or 0.0 if unparseable.
+        """
+        if not text:
+            return 0.0
+        match = re.match(r'^\s*(-?\d+(?:\.\d+)?)', str(text))
+        if not match:
+            _logger.warning('_parse_unit_value: cannot parse "%s"', text)
+            return 0.0
+        return float(match.group(1))
