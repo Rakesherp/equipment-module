@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Change Order / Billing / Budget Control ===================== -->
+    <menuitem id="menu_construction_ext_billing_root" name="VO &amp; Billing"
+              parent="tk_construction_management.menu_advance_construction_root" sequence="9"/>
+
+    <menuitem id="menu_variation_order" name="Variation Orders" parent="menu_construction_ext_billing_root"
+              action="action_variation_order" sequence="1"/>
+    <menuitem id="menu_client_ra_bill" name="Client RA Bills" parent="menu_construction_ext_billing_root"
+              action="action_client_ra_bill" sequence="2"/>
+    <menuitem id="menu_budget_baseline" name="Budget Baselines" parent="menu_construction_ext_billing_root"
+              action="action_budget_baseline" sequence="3"/>
+    <menuitem id="menu_budget_revision_log" name="Budget Revision Log" parent="menu_construction_ext_billing_root"
+              action="action_budget_revision_log" sequence="4"/>
+    <menuitem id="menu_overrun_alert" name="Budget Overrun Alerts" parent="menu_construction_ext_billing_root"
+              action="action_overrun_alert" sequence="5"/>
+
+    <!-- ===================== Site Operations: Attendance / Safety / Documents ===================== -->
+    <menuitem id="menu_construction_ext_site_ops_root" name="Site Operations"
+              parent="tk_construction_management.menu_advance_construction_root" sequence="10"/>
+
+    <menuitem id="menu_site_attendance" name="Site Attendance" parent="menu_construction_ext_site_ops_root"
+              action="action_site_attendance" sequence="1"/>
+    <menuitem id="menu_safety_incident" name="Safety Incidents" parent="menu_construction_ext_site_ops_root"
+              action="action_safety_incident" sequence="2"/>
+    <menuitem id="menu_drawing_document" name="Drawings &amp; Documents" parent="menu_construction_ext_site_ops_root"
+              action="action_drawing_document" sequence="3"/>
+
+    <!-- ===================== Equipment & Maintenance Suite ===================== -->
+    <menuitem id="menu_construction_ext_maintenance_root" name="Equipment &amp; Maintenance"
+              parent="tk_construction_management.menu_advance_construction_root" sequence="11"/>
+
+    <menuitem id="menu_maintenance_equipment" name="Equipment / Assets" parent="menu_construction_ext_maintenance_root"
+              action="action_equipment" sequence="1"/>
+    <menuitem id="menu_maintenance_equipment_transfer" name="Equipment Transfers"
+              parent="menu_construction_ext_maintenance_root" action="action_equipment_transfer" sequence="2"/>
+
+    <menuitem id="menu_maintenance_inspection_root" name="Inspection" parent="menu_construction_ext_maintenance_root"
+              sequence="3"/>
+    <menuitem id="menu_equipment_inspection" name="Daily Inspections" parent="menu_maintenance_inspection_root"
+              action="action_equipment_inspection" sequence="1"/>
+    <menuitem id="menu_inspection_template" name="Checklist Templates" parent="menu_maintenance_inspection_root"
+              action="action_inspection_template" sequence="2"/>
+
+    <menuitem id="menu_maintenance_root" name="Maintenance" parent="menu_construction_ext_maintenance_root"
+              sequence="4"/>
+    <menuitem id="menu_maintenance_request" name="Maintenance Requests" parent="menu_maintenance_root"
+              action="action_maintenance_request" sequence="1"/>
+    <menuitem id="menu_maintenance_workorder" name="Work Orders" parent="menu_maintenance_root"
+              action="action_maintenance_workorder" sequence="2"/>
+    <menuitem id="menu_maintenance_vendor_service" name="Vendor Services" parent="menu_maintenance_root"
+              action="action_maintenance_vendor_service" sequence="3"/>
+
+    <menuitem id="menu_pm_root" name="Preventive Maintenance" parent="menu_construction_ext_maintenance_root"
+              sequence="5"/>
+    <menuitem id="menu_pm_schedule" name="PM Schedules" parent="menu_pm_root"
+              action="action_pm_schedule" sequence="1"/>
+    <menuitem id="menu_pm_schedule_task_due" name="Due Preventive Maintenance" parent="menu_pm_root"
+              action="action_pm_schedule_task_due" sequence="2"/>
+    <menuitem id="menu_pm_task_template" name="PM Task Templates" parent="menu_pm_root"
+              action="action_pm_task_template" sequence="3"/>
+
+    <!-- ===================== Configuration ===================== -->
+    <menuitem id="menu_equipment_category_config" name="Equipment Categories"
+              parent="tk_construction_management.configuration_root"
+              action="action_equipment_category" sequence="30"/>
+    <menuitem id="menu_construction_extended_settings" name="Construction Extended Settings"
+              parent="tk_construction_management.configuration_root"
+              action="action_construction_extended_config" sequence="31"/>
+</odoo>

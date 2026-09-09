@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_drawing_document_list" model="ir.ui.view">
+        <field name="name">construction.drawing.document.list</field>
+        <field name="model">construction.drawing.document</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="doc_code"/>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="document_type"/>
+                <field name="discipline"/>
+                <field name="current_revision_id"/>
+                <field name="current_status"/>
+                <field name="revision_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_drawing_document_form" model="ir.ui.view">
+        <field name="name">construction.drawing.document.form</field>
+        <field name="model">construction.drawing.document</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_revisions" type="object" class="oe_stat_button" icon="fa-history">
+                            <field name="revision_count" widget="statinfo" string="Revisions"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Document Title"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="doc_code"/>
+                            <field name="document_type"/>
+                            <field name="discipline"/>
+                        </group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="site_id" readonly="1"/>
+                            <field name="current_revision_id" readonly="1"/>
+                            <field name="current_status" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Revision History">
+                            <field name="revision_ids">
+                                <list>
+                                    <field name="revision_no"/>
+                                    <field name="upload_date"/>
+                                    <field name="status" widget="badge"/>
+                                    <field name="is_current"/>
+                                    <field name="uploaded_by"/>
+                                    <field name="approved_by"/>
+                                </list>
+                            </field>
+                            <button name="action_new_revision" string="New Revision" type="object" class="btn-primary"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_drawing_revision_list" model="ir.ui.view">
+        <field name="name">construction.drawing.revision.list</field>
+        <field name="model">construction.drawing.revision</field>
+        <field name="arch" type="xml">
+            <list decoration-success="status=='approved'" decoration-muted="status=='superseded'">
+                <field name="document_id"/>
+                <field name="revision_no"/>
+                <field name="upload_date"/>
+                <field name="status" widget="badge"/>
+                <field name="is_current"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_drawing_revision_form" model="ir.ui.view">
+        <field name="name">construction.drawing.revision.form</field>
+        <field name="model">construction.drawing.revision</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit_review" string="Submit for Review" type="object" class="oe_highlight"
+                            invisible="status != 'draft'"/>
+                    <button name="action_approve" string="Approve (Make Current)" type="object" class="oe_highlight"
+                            invisible="status != 'for_review'"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object"
+                            invisible="status == 'draft'"/>
+                    <field name="status" widget="statusbar" statusbar_visible="draft,for_review,approved"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="document_id"/>
+                            <field name="revision_no"/>
+                            <field name="file" filename="file_name"/>
+                            <field name="file_name" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="upload_date"/>
+                            <field name="uploaded_by"/>
+                            <field name="approved_by" readonly="1"/>
+                            <field name="approval_date" readonly="1"/>
+                            <field name="is_current" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="remarks"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_drawing_document" model="ir.actions.act_window">
+        <field name="name">Drawings &amp; Documents</field>
+        <field name="res_model">construction.drawing.document</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

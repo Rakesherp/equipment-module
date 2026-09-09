@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="ir_cron_generate_pm_requests" model="ir.cron">
+            <field name="name">Construction: Generate Preventive Maintenance Requests</field>
+            <field name="model_id" ref="model_construction_pm_schedule_task"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_generate_pm_requests()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active">True</field>
+        </record>
+        <record id="ir_cron_check_budget_overrun" model="ir.cron">
+            <field name="name">Construction: Daily Budget Overrun Sweep</field>
+            <field name="model_id" ref="model_project_budget"/>
+            <field name="state">code</field>
+            <field name="code">model.check_all_budget_overrun()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active">True</field>
+        </record>
+    </data>
+</odoo>

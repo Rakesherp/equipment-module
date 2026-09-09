@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_variation_order_list" model="ir.ui.view">
+        <field name="name">construction.variation.order.list</field>
+        <field name="model">construction.variation.order</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state=='draft'" decoration-success="state=='implemented'"
+                  decoration-danger="state=='rejected'">
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="vo_type"/>
+                <field name="date"/>
+                <field name="client_id"/>
+                <field name="cost_impact_total"/>
+                <field name="price_impact_total"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_variation_order_form" model="ir.ui.view">
+        <field name="name">construction.variation.order.form</field>
+        <field name="model">construction.variation.order</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" string="Submit" type="object" class="oe_highlight"
+                            invisible="state != 'draft'"/>
+                    <button name="action_send_client_review" string="Send for Client Review" type="object"
+                            class="oe_highlight" invisible="state != 'submitted'"/>
+                    <button name="action_approve" string="Approve" type="object" class="oe_highlight"
+                            invisible="state != 'client_review'"/>
+                    <button name="action_reject" string="Reject" type="object"
+                            invisible="state not in ('submitted','client_review')"/>
+                    <button name="action_implement" string="Implement (Push to Budget)" type="object"
+                            class="oe_highlight" invisible="state != 'approved'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('cancel','implemented')"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,submitted,client_review,approved,implemented"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="site_id" readonly="1"/>
+                            <field name="job_sheet_id"/>
+                            <field name="vo_type"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="client_id"/>
+                            <field name="client_reference"/>
+                            <field name="requested_by"/>
+                            <field name="approved_by" readonly="1"/>
+                            <field name="approval_date" readonly="1"/>
+                            <field name="schedule_impact_days"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="reason"/>
+                        <field name="description"/>
+                        <field name="reject_reason" invisible="state != 'rejected'"/>
+                    </group>
+                    <notebook>
+                        <page string="VO Lines">
+                            <field name="vo_line_ids">
+                                <list editable="bottom">
+                                    <field name="work_type_id"/>
+                                    <field name="sub_category_id"/>
+                                    <field name="description"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="cost_rate"/>
+                                    <field name="cost_amount"/>
+                                    <field name="price_rate"/>
+                                    <field name="price_amount"/>
+                                    <field name="budget_line_id"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="cost_impact_total"/>
+                                <field name="price_impact_total"/>
+                                <field name="margin_impact_total"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_variation_order" model="ir.actions.act_window">
+        <field name="name">Variation Orders</field>
+        <field name="res_model">construction.variation.order</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

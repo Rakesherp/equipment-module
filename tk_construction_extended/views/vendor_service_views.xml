@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_maintenance_vendor_service_list" model="ir.ui.view">
+        <field name="name">construction.maintenance.vendor.service.list</field>
+        <field name="model">construction.maintenance.vendor.service</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="equipment_id"/>
+                <field name="vendor_id"/>
+                <field name="service_date"/>
+                <field name="cost"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_maintenance_vendor_service_form" model="ir.ui.view">
+        <field name="name">construction.maintenance.vendor.service.form</field>
+        <field name="model">construction.maintenance.vendor.service</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_create_service_po" string="Create Service PO" type="object"
+                            class="oe_highlight" invisible="state != 'requested'"/>
+                    <button name="action_start_service" string="Start Service" type="object" class="oe_highlight"
+                            invisible="state != 'po_created'"/>
+                    <button name="action_complete_service" string="Complete Service" type="object"
+                            class="oe_highlight" invisible="state != 'in_service'"/>
+                    <button name="action_create_vendor_bill" string="Create Vendor Bill" type="object"
+                            class="oe_highlight" invisible="state != 'completed'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="requested,po_created,in_service,completed,invoiced"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="workorder_id"/>
+                            <field name="equipment_id" readonly="1"/>
+                            <field name="vendor_id"/>
+                            <field name="service_date"/>
+                        </group>
+                        <group>
+                            <field name="cost"/>
+                            <field name="purchase_order_id" readonly="1"/>
+                            <field name="invoice_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="service_description"/>
+                        <field name="technician_name"/>
+                        <field name="service_report"/>
+                    </group>
+                    <group string="Warranty on Repair">
+                        <field name="warranty_provided"/>
+                        <field name="warranty_period_months" invisible="not warranty_provided"/>
+                        <field name="next_service_date"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_maintenance_vendor_service" model="ir.actions.act_window">
+        <field name="name">Vendor Maintenance Services</field>
+        <field name="res_model">construction.maintenance.vendor.service</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_site_attendance_list" model="ir.ui.view">
+        <field name="name">construction.site.attendance.list</field>
+        <field name="model">construction.site.attendance</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state=='draft'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="project_id"/>
+                <field name="job_order_id"/>
+                <field name="total_manpower"/>
+                <field name="total_manhours"/>
+                <field name="total_labour_cost"/>
+                <field name="productivity"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_site_attendance_form" model="ir.ui.view">
+        <field name="name">construction.site.attendance.form</field>
+        <field name="model">construction.site.attendance</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="oe_highlight"
+                            invisible="state != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object" class="oe_highlight"
+                            invisible="state != 'confirm'"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirm,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date"/>
+                            <field name="project_id"/>
+                            <field name="site_id" readonly="1"/>
+                            <field name="job_sheet_id"/>
+                            <field name="job_order_id"/>
+                        </group>
+                        <group>
+                            <field name="work_type_id"/>
+                            <field name="supervisor_id"/>
+                            <field name="output_qty"/>
+                            <field name="uom_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Labour Lines">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="labour_source"/>
+
+                                    <field name="employee_id"
+                                           column_invisible="labour_source == 'contract'"/>
+
+                                    <field name="contractor_id"
+                                           column_invisible="labour_source == 'own'"/>
+
+                                    <field name="labour_category"/>
+                                    <field name="trade"/>
+                                    <field name="headcount"/>
+                                    <field name="hours"/>
+                                    <field name="overtime_hours"/>
+                                    <field name="wage_rate"/>
+                                    <field name="total_cost" readonly="1"/>
+                                </list>
+                            </field>
+
+                            <group class="oe_subtotal_footer">
+                                <field name="total_manpower"/>
+                                <field name="total_manhours"/>
+                                <field name="total_labour_cost"/>
+                                <field name="productivity"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_site_attendance" model="ir.actions.act_window">
+        <field name="name">Site Attendance</field>
+        <field name="res_model">construction.site.attendance</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

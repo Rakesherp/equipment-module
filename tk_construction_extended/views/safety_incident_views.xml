@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_safety_incident_list" model="ir.ui.view">
+        <field name="name">construction.safety.incident.list</field>
+        <field name="model">construction.safety.incident</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="severity in ('high','critical')" decoration-warning="severity=='medium'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="project_id"/>
+                <field name="incident_type"/>
+                <field name="severity"/>
+                <field name="lost_time_days"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_safety_incident_form" model="ir.ui.view">
+        <field name="name">construction.safety.incident.form</field>
+        <field name="model">construction.safety.incident</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_report" string="Report" type="object" class="oe_highlight"
+                            invisible="state != 'draft'"/>
+                    <button name="action_start_investigation" string="Start Investigation" type="object"
+                            class="oe_highlight" invisible="state != 'reported'"/>
+                    <button name="action_move_corrective_action" string="Move to Corrective Action" type="object"
+                            class="oe_highlight" invisible="state != 'investigation'"/>
+                    <button name="action_close" string="Close" type="object" class="oe_highlight"
+                            invisible="state != 'corrective_action'"/>
+                    <button name="action_reset_draft" string="Reset to Draft" type="object"
+                            invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,reported,investigation,corrective_action,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="incident_type"/>
+                            <field name="severity"/>
+                            <field name="date"/>
+                            <field name="location"/>
+                            <field name="project_id"/>
+                            <field name="site_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="job_order_id"/>
+                            <field name="equipment_id"/>
+                            <field name="reported_by"/>
+                            <field name="involved_employee_ids" widget="many2many_tags"/>
+                            <field name="involved_partner_ids" widget="many2many_tags"/>
+                            <field name="lost_time_days"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="description"/>
+                        <field name="immediate_action_taken"/>
+                    </group>
+                    <notebook>
+                        <page string="Investigation">
+                            <group>
+                                <group>
+                                    <field name="investigator_id"/>
+                                    <field name="target_close_date"/>
+                                </group>
+                            </group>
+                            <field name="root_cause"/>
+                            <field name="corrective_action"/>
+                            <field name="preventive_action"/>
+                        </page>
+                        <page string="Closure" invisible="state != 'closed'">
+                            <group>
+                                <field name="closed_by" readonly="1"/>
+                                <field name="closed_date" readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_safety_incident" model="ir.actions.act_window">
+        <field name="name">Safety Incidents</field>
+        <field name="res_model">construction.safety.incident</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

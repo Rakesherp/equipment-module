@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="module_tk_construction_extended" model="ir.module.category">
+            <field name="name">Construction Extended</field>
+            <field name="description">Access rights for Construction Extended (VO, RA Billing, Safety, Maintenance)</field>
+        </record>
+
+        <!-- Maintenance-specific roles (in addition to tk_construction_management's own groups) -->
+        <record id="group_construction_maintenance_manager" model="res.groups">
+            <field name="name">Maintenance Manager</field>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="category_id" ref="module_tk_construction_extended"/>
+        </record>
+        <record id="group_construction_maintenance_technician" model="res.groups">
+            <field name="name">Maintenance Technician</field>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="category_id" ref="module_tk_construction_extended"/>
+        </record>
+        <record id="group_construction_safety_officer" model="res.groups">
+            <field name="name">Safety Officer</field>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="category_id" ref="module_tk_construction_extended"/>
+        </record>
+        <record id="group_construction_billing_engineer" model="res.groups">
+            <field name="name">Billing / QS Engineer (VO &amp; RA Bill)</field>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="category_id" ref="module_tk_construction_extended"/>
+        </record>
+
+        <record id="base.default_user" model="res.users">
+            <field name="groups_id" eval="[(4, ref('group_construction_maintenance_manager')),
+                                            (4, ref('group_construction_billing_engineer'))]"/>
+        </record>
+    </data>
+</odoo>

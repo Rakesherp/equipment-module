@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_construction_variation_order" model="ir.sequence">
+            <field name="name">Construction Variation Order</field>
+            <field name="code">construction.variation.order</field>
+            <field name="prefix">VO/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_construction_client_ra_bill" model="ir.sequence">
+            <field name="name">Construction Client RA Bill</field>
+            <field name="code">construction.client.ra.bill</field>
+            <field name="prefix">RA/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_construction_site_attendance" model="ir.sequence">
+            <field name="name">Construction Site Attendance</field>
+            <field name="code">construction.site.attendance</field>
+            <field name="prefix">ATT/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_construction_safety_incident" model="ir.sequence">
+            <field name="name">Construction Safety Incident</field>
+            <field name="code">construction.safety.incident</field>
+            <field name="prefix">INC/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_construction_equipment" model="ir.sequence">
+            <field name="name">Construction Equipment Asset Code</field>
+            <field name="code">construction.equipment</field>
+            <field name="prefix">EQP-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_construction_equipment_inspection" model="ir.sequence">
+            <field name="name">Construction Equipment Inspection</field>
+            <field name="code">construction.equipment.inspection</field>
+            <field name="prefix">INSP/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_construction_maintenance_request" model="ir.sequence">
+            <field name="name">Construction Maintenance Request</field>
+            <field name="code">construction.maintenance.request</field>
+            <field name="prefix">MR/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_construction_maintenance_workorder" model="ir.sequence">
+            <field name="name">Construction Maintenance Work Order</field>
+            <field name="code">construction.maintenance.workorder</field>
+            <field name="prefix">WO/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_construction_maintenance_vendor_service" model="ir.sequence">
+            <field name="name">Construction Maintenance Vendor Service</field>
+            <field name="code">construction.maintenance.vendor.service</field>
+            <field name="prefix">VS/%(year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

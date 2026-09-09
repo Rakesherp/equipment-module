@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_equipment_category_list" model="ir.ui.view">
+        <field name="name">construction.equipment.category.list</field>
+        <field name="model">construction.equipment.category</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="inspection_template_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_equipment_category" model="ir.actions.act_window">
+        <field name="name">Equipment Categories</field>
+        <field name="res_model">construction.equipment.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_equipment_list" model="ir.ui.view">
+        <field name="name">construction.equipment.list</field>
+        <field name="model">construction.equipment</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="status=='breakdown'" decoration-warning="status=='under_maintenance'"
+                  decoration-muted="status=='scrapped'">
+                <field name="asset_code"/>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="project_id"/>
+                <field name="current_reading"/>
+                <field name="status" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_equipment_form" model="ir.ui.view">
+        <field name="name">construction.equipment.form</field>
+        <field name="model">construction.equipment</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="status" widget="statusbar" statusbar_visible="working,idle,under_maintenance,breakdown"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_transfers" type="object" class="oe_stat_button" icon="fa-exchange">
+                            <field name="transfer_count" widget="statinfo" string="Transfers"/>
+                        </button>
+                        <button name="action_view_maintenance" type="object" class="oe_stat_button" icon="fa-wrench">
+                            <field name="maintenance_count" widget="statinfo" string="Work Orders"/>
+                        </button>
+                        <button name="action_view_inspections" type="object" class="oe_stat_button" icon="fa-check-square-o">
+                            <field name="inspection_count" widget="statinfo" string="Inspections"/>
+                        </button>
+                        <button name="action_view_breakdowns" type="object" class="oe_stat_button" icon="fa-exclamation-triangle">
+                            <field name="breakdown_count" widget="statinfo" string="Breakdowns"/>
+                        </button>
+                    </div>
+                    <field name="image" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                        <h3><field name="asset_code" readonly="1"/></h3>
+                    </div>
+                    <group>
+                        <group string="Classification">
+                            <field name="category_id"/>
+                            <field name="manufacturer"/>
+                            <field name="model"/>
+                            <field name="serial_number"/>
+                            <field name="vendor_id"/>
+                        </group>
+                        <group string="Location">
+                            <field name="project_id"/>
+                            <field name="site_id" readonly="1"/>
+                            <field name="department_id"/>
+                            <field name="responsible_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Purchase &amp; Warranty">
+                            <field name="purchase_date"/>
+                            <field name="purchase_cost"/>
+                            <field name="warranty_from"/>
+                            <field name="warranty_to"/>
+                            <field name="is_under_warranty" readonly="1"/>
+                        </group>
+                        <group string="Meter &amp; Cost Basis">
+                            <field name="meter_type"/>
+                            <field name="current_reading"/>
+                            <field name="fuel_cost_per_hour"/>
+                            <field name="operator_cost_per_hour"/>
+                            <field name="depreciation_cost_per_hour"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Utilization &amp; Cost Analytics">
+                            <group>
+                                <group>
+                                    <field name="total_maintenance_cost"/>
+                                    <field name="maintenance_cost_per_hour"/>
+                                    <field name="total_operating_cost_per_hour"/>
+                                </group>
+                                <group>
+                                    <field name="total_operating_hours"/>
+                                    <field name="breakdown_events"/>
+                                    <field name="mtbf_hours"/>
+                                    <field name="mttr_hours"/>
+                                    <field name="latest_availability_percentage"/>
+                                </group>
+                            </group>
+                            <field name="availability_ids">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="available_hours"/>
+                                    <field name="operating_hours"/>
+                                    <field name="breakdown_hours"/>
+                                    <field name="maintenance_hours"/>
+                                    <field name="idle_hours" readonly="1"/>
+                                    <field name="availability_percentage" readonly="1"/>
+                                    <field name="utilization_percentage" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Meter Readings">
+                            <field name="meter_reading_ids">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="previous_reading" readonly="1"/>
+                                    <field name="current_reading"/>
+                                    <field name="usage" readonly="1"/>
+                                    <field name="recorded_by"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="PM Schedules">
+                            <field name="pm_schedule_ids">
+                                <list>
+                                    <field name="task_count"/>
+                                    <field name="due_task_count"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_equipment" model="ir.actions.act_window">
+        <field name="name">Equipment / Assets</field>
+        <field name="res_model">construction.equipment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_equipment_transfer_form" model="ir.ui.view">
+    <field name="name">construction.equipment.transfer.form</field>
+    <field name="model">construction.equipment.transfer</field>
+    <field name="arch" type="xml">
+        <form string="Equipment Transfer">
+            <header>
+                <button name="action_confirm_transfer"
+                        string="Confirm Transfer"
+                        type="object"
+                        class="oe_highlight"
+                        invisible="state != 'draft'"/>
+
+                <field name="state"
+                       widget="statusbar"
+                       statusbar_visible="draft,done"/>
+            </header>
+
+            <sheet>
+
+                <div class="oe_title">
+                    <label for="equipment_id"/>
+                    <h1>
+                        <field name="equipment_id"
+                               placeholder="Select Equipment..."
+                               readonly="state == 'done'"/>
+                    </h1>
+                </div>
+
+                <group>
+                    <group string="Transfer Details">
+                        <field name="equipment_id"
+                               invisible="1"/>
+
+                        <field name="transfer_date"
+                               readonly="state == 'done'"/>
+
+                        <field name="transferred_by"
+                               readonly="1"/>
+                    </group>
+
+                    <group string="Project Allocation">
+                        <field name="from_project_id" readonly="1"/>
+
+                        <field name="to_project_id"
+                               readonly="state == 'done'"
+                               options="{'no_create': True}"/>
+                    </group>
+                </group>
+
+                <group string="Remarks">
+                    <field name="remarks"
+                           placeholder="Enter transfer reason / remarks..."
+                           readonly="state == 'done'"/>
+                </group>
+
+            </sheet>
+
+            <chatter/>
+        </form>
+    </field>
+</record>
+
+    <record id="view_equipment_transfer_list" model="ir.ui.view">
+        <field name="name">construction.equipment.transfer.list</field>
+        <field name="model">construction.equipment.transfer</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="equipment_id"/>
+                <field name="from_project_id" readonly="1"/>
+                <field name="to_project_id"/>
+                <field name="transfer_date"/>
+                <field name="state" widget="badge"/>
+                <button name="action_confirm_transfer" type="object" string="Confirm" icon="fa-check"
+                        invisible="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_equipment_transfer" model="ir.actions.act_window">
+        <field name="name">Equipment Transfers</field>
+        <field name="res_model">construction.equipment.transfer</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

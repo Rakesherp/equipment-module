@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_client_ra_bill_list" model="ir.ui.view">
+        <field name="name">construction.client.ra.bill.list</field>
+        <field name="model">construction.client.ra.bill</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state=='invoiced'" decoration-info="state=='draft'">
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="client_id"/>
+                <field name="ra_number"/>
+                <field name="period_to"/>
+                <field name="this_bill_amount"/>
+                <field name="net_payable"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_client_ra_bill_form" model="ir.ui.view">
+        <field name="name">construction.client.ra.bill.form</field>
+        <field name="model">construction.client.ra.bill</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_load_boq_lines" string="Load BOQ / Prepare Measurement Sheet" type="object"
+                            class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_certify" string="Certify Measurement" type="object" class="oe_highlight"
+                            invisible="state != 'measurement'"/>
+                    <button name="action_approve" string="Approve" type="object" class="oe_highlight"
+                            invisible="state != 'certified'"/>
+                    <button name="action_create_client_invoice" string="Create Client Invoice" type="object"
+                            class="oe_highlight" invisible="state != 'approved'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('cancel','invoiced')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,measurement,certified,approved,invoiced"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                                invisible="not invoice_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Client Invoice</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="site_id" readonly="1"/>
+                            <field name="client_id"/>
+                            <field name="ra_number"/>
+                        </group>
+                        <group>
+                            <field name="period_from"/>
+                            <field name="period_to"/>
+                            <field name="retention_percentage"/>
+                            <field name="tax_id"/>
+                            <field name="certified_by" readonly="1"/>
+                            <field name="approved_by" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Measurement Sheet">
+                            <field name="ra_bill_line_ids" readonly="state not in ('measurement',)">
+                                <list editable="bottom">
+                                    <field name="budget_line_id" readonly="1"/>
+                                    <field name="boq_qty" readonly="1"/>
+                                    <field name="previous_qty_certified" readonly="1"/>
+                                    <field name="this_bill_qty"/>
+                                    <field name="cumulative_qty" readonly="1"/>
+                                    <field name="percentage_complete" readonly="1"/>
+                                    <field name="allow_over_measurement"/>
+                                    <field name="rate" readonly="1"/>
+                                    <field name="this_bill_amount" readonly="1"/>
+                                    <field name="cumulative_amount" readonly="1"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="this_bill_amount"/>
+                                <field name="retention_amount"/>
+                                <field name="tax_amount"/>
+                                <field name="net_payable" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_client_ra_bill" model="ir.actions.act_window">
+        <field name="name">Client RA Bills</field>
+        <field name="res_model">construction.client.ra.bill</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>
