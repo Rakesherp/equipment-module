@@ -17,6 +17,7 @@
                 <field name="date"/>
                 <field name="workshop_id"/>
                 <field name="vehicle_id"/>
+                <field name="entry_type"/>
                 <field name="project_id" optional="show"/>
                 <field name="technician_id"/>
                 <field name="last_odometer" string="Last Odo"/>
@@ -52,7 +53,7 @@
 
                     <button name="action_done"
                             type="object" string="Done"
-                            invisible="state in ['done']"/>
+                            invisible="state != 'approved'"/>
 
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,diagnosis,approved,done"/>
@@ -88,10 +89,14 @@
                         </group>
                         <group string="Details">
                             <field name="date"/>
+                            <field name="entry_type"/>
                             <field name="project_id" readonly="1"/>
                             <field name="asset_type" readonly="1"/>
                             <field name="schedule_id"
                                    options="{'no_create': True}"/>
+                            <field name="maintenance_id"
+                                   options="{'no_create': True}"
+                                   readonly="1"/>
                         </group>
                     </group>
 
@@ -153,6 +158,7 @@
                 <field name="vehicle_id"/>
                 <field name="technician_id"/>
                 <field name="workshop_id"/>
+                <field name="entry_type"/>
 
                 <filter name="draft" string="Draft"
                         domain="[('state','=','draft')]"/>
@@ -170,6 +176,8 @@
                             context="{'group_by': 'workshop_id'}"/>
                     <filter name="group_date" string="Date"
                             context="{'group_by': 'date:month'}"/>
+                    <filter name="group_entry_type" string="Job Type"
+                            context="{'group_by': 'entry_type'}"/>
                     <filter name="group_state" string="Status"
                             context="{'group_by': 'state'}"/>
                 </group>

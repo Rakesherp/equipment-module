@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        No restrictive branch record rule is defined yet because the current
+        workshop records do not have a user/branch assignment relation.
+        ACLs above provide role-based security. Branch-level record rules can
+        be added later after introducing a user-to-workshop.branch relation.
+    -->
+</odoo>

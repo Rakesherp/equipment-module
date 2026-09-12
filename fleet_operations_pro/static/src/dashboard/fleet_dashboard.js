@@ -9,35 +9,47 @@ export class FleetDashboard extends Component {
         this.orm = useService("orm");
         this.notification = useService("notification");
         this.action = useService("action");
-        
+
         this.state = useState({
             data: null,
             loading: true,
             lastUpdated: null,
-            activeTab: 'overview'
+            activeTab: "overview",
+        });
+
+        // Vehicle cost table state is part of the main dashboard component.
+        // Keeping it here avoids patching FleetDashboard.setup() from a second
+        // JS module, which can cause Owl lifecycle/rendering issues.
+        this.costTableState = useState({
+            rows: [],
+            loading: true,
+            currency_symbol: "",
+            currency_code: "",
         });
 
         onWillStart(async () => {
-            await this.loadDashboardData();
+            // Dashboard data and cost-table data are independent.
+            // A cost-table failure must not prevent the main dashboard from rendering.
+            await Promise.allSettled([
+                this.loadDashboardData(),
+                this._loadVehicleCostTable(),
+            ]);
         });
     }
 
     async loadDashboardData() {
         this.state.loading = true;
         try {
-            // Call the dashboard data method
             const data = await this.orm.call(
                 "fleet.dashboard",
                 "get_dashboard_data",
                 []
             );
-            
-            // Process data for the dashboard
+
             this.processDashboardData(data);
             this.state.lastUpdated = new Date();
-            
         } catch (error) {
-            console.error("Error loading dashboard data:", error);
+            console.error("Error loading fleet dashboard data:", error);
             this.notification.add(
                 "Failed to load dashboard data. Please try again.",
                 { type: "danger" }
@@ -46,173 +58,319 @@ export class FleetDashboard extends Component {
             this.state.loading = false;
         }
     }
-    
+
     processDashboardData(data) {
-        // Calculate additional metrics
-        const totalVehicles = data.kpis.total_vehicles || 1; // Avoid division by zero
-        
-        // Add percentage calculations for vehicle status
-        if (data.charts.vehicle_by_status) {
-            data.charts.vehicle_by_status = data.charts.vehicle_by_status.map(status => ({
-                ...status,
-                percentage: Math.round((status.value / totalVehicles) * 100)
-            }));
-        }
-        
-        // Calculate total costs for percentage calculations
-        const totalCosts = data.kpis.total_costs || 1;
-        
-        // Add percentage for cost categories
-        if (data.charts.cost_by_category) {
-            data.charts.cost_by_category = data.charts.cost_by_category.map(category => ({
-                ...category,
-                percentage: Math.round((category.value / totalCosts) * 100)
-            }));
-        }
-        
-        // Process top cost vehicles with trend indicators
-        if (data.charts.top_cost_vehicles) {
-            const maxCost = Math.max(...data.charts.top_cost_vehicles.map(v => v.value), 1);
-            data.charts.top_cost_vehicles = data.charts.top_cost_vehicles.map(vehicle => ({
-                ...vehicle,
-                percentage: Math.round((vehicle.value / maxCost) * 100),
-                // Add mock trend data (in a real app, this would come from the backend)
-                cost_change: Math.floor(Math.random() * 30) - 15, // Random number between -15 and 15
-                mileage: Math.floor(Math.random() * 50000) + 5000 // Random mileage between 5k and 55k
-            }));
-        }
-        
-        // Process certificate alerts
-        if (data.alerts.expiring_cert_details) {
-            data.alerts.expiring_cert_details = data.alerts.expiring_cert_details.map(cert => {
-                const expiryDate = new Date(cert.expiry_date);
-                const today = new Date();
-                const daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
-                
-                return {
-                    ...cert,
-                    days_left: daysLeft >= 0 ? daysLeft : 0,
-                    status: daysLeft < 0 ? 'Expired' : 
-                            daysLeft <= 30 ? 'Expiring Soon' : 'Upcoming',
-                    status_class: daysLeft < 0 ? 'danger' : 
-                                 daysLeft <= 30 ? 'warning' : 'info'
-                };
-            });
-        }
-        
-        // Add some mock trend data for demonstration
-        data.kpis.vehicles_change_percent = (Math.random() * 10) - 2; // Random between -2% and 8%
-        data.kpis.revenue_change = Math.floor(Math.random() * 5000) - 1000; // Random between -1000 and 4000
-        data.kpis.revenue_change_percent = (Math.random() * 15) - 5; // Random between -5% and 10%
-        data.kpis.avg_cost_per_km_change = (Math.random() * 5) - 2.5; // Random between -2.5% and 2.5%
-        data.kpis.fuel_efficiency_change = (Math.random() * 8) - 4; // Random between -4% and 4%
-        data.kpis.utilization_change = (Math.random() * 10) - 2; // Random between -2% and 8%
-        data.kpis.monthly_budget = 50000; // Example monthly budget
-        
+        data = data || {};
+        data.kpis = data.kpis || {};
+        data.charts = data.charts || {};
+        data.alerts = data.alerts || {};
+        data.meta = data.meta || {};
+
+        const totalVehicles = Number(data.kpis.total_vehicles || 0);
+        const totalCosts = Number(data.kpis.total_costs || 0);
+
+        // Add presentation-only percentages. All underlying values come from
+        // the backend; there are no generated/mock metrics here.
+        data.charts.vehicle_by_status = (
+            data.charts.vehicle_by_status || []
+        ).map((item) => ({
+            ...item,
+            percentage: totalVehicles
+                ? Math.round((Number(item.value || 0) / totalVehicles) * 100)
+                : 0,
+        }));
+
+        data.charts.vehicle_by_category = (
+            data.charts.vehicle_by_category || []
+        ).map((item) => ({
+            ...item,
+            percentage: totalVehicles
+                ? Math.round((Number(item.value || 0) / totalVehicles) * 100)
+                : 0,
+        }));
+
+        data.charts.cost_by_category = (
+            data.charts.cost_by_category || []
+        ).map((item) => ({
+            ...item,
+            percentage: totalCosts
+                ? Math.round((Number(item.value || 0) / totalCosts) * 100)
+                : 0,
+        }));
+
+        data.charts.top_cost_vehicles = (
+            data.charts.top_cost_vehicles || []
+        ).map((item) => ({
+            ...item,
+            percentage: Number(item.percentage || 0),
+        }));
+
+        data.alerts.expiring_cert_details = (
+            data.alerts.expiring_cert_details || []
+        ).map((cert) => {
+            const expiryDate = this.parseDateOnly(cert.expiry_date);
+            const today = this.parseDateOnly(
+                new Date().toISOString().slice(0, 10)
+            );
+            const daysLeft = expiryDate
+                ? Math.ceil((expiryDate - today) / 86400000)
+                : 0;
+
+            return {
+                ...cert,
+                days_left: Math.max(daysLeft, 0),
+                status: daysLeft <= 0
+                    ? "Expired"
+                    : daysLeft <= 30
+                        ? "Expiring Soon"
+                        : "Upcoming",
+                status_class: daysLeft <= 0
+                    ? "danger"
+                    : daysLeft <= 30
+                        ? "warning"
+                        : "info",
+            };
+        });
+
+        data.alerts.upcoming_maintenance = (
+            data.alerts.upcoming_maintenance || []
+        ).map((maintenance) => ({
+            ...maintenance,
+            overdue: Boolean(maintenance.overdue),
+            due_date: maintenance.due_date || "",
+            days_until_due: Number(maintenance.days_until_due || 0),
+            units_until_due: Number(maintenance.units_until_due || 0),
+            odometer_due: Number(maintenance.odometer_due || 0),
+            current_odometer: Number(maintenance.current_odometer || 0),
+        }));
+
         this.state.data = data;
     }
 
-    async refresh() {
-        this.notification.add("Refreshing dashboard data...", { type: "info" });
-        await this.loadDashboardData();
+    parseDateOnly(value) {
+        if (!value) {
+            return null;
+        }
+        const [year, month, day] = String(value).split("-").map(Number);
+        if (!year || !month || !day) {
+            return null;
+        }
+        return new Date(year, month - 1, day);
     }
-    
+
+    async _loadVehicleCostTable() {
+        this.costTableState.loading = true;
+        try {
+            const rows = await this.orm.call(
+                "fleet.dashboard",
+                "get_vehicle_cost_table_data",
+                [],
+                { limit: 15 }
+            );
+
+            this.costTableState.rows = Array.isArray(rows) ? rows : [];
+
+            if (this.costTableState.rows.length) {
+                const first = this.costTableState.rows[0] || {};
+                this.costTableState.currency_symbol = first.currency_symbol || "";
+                this.costTableState.currency_code = first.currency_code || "";
+            }
+        } catch (error) {
+            console.error("Failed to load vehicle cost table:", error);
+            this.costTableState.rows = [];
+        } finally {
+            this.costTableState.loading = false;
+        }
+    }
+
+    async refreshCostTable() {
+        await this._loadVehicleCostTable();
+    }
+
+    getCostTableTotal(field) {
+        return (this.costTableState.rows || []).reduce(
+            (total, row) => total + Number(row?.[field] || 0),
+            0
+        );
+    }
+
+    formatCostCurrency(value) {
+        const amount = Number(value || 0);
+        const currency =
+            this.costTableState.currency_code ||
+            this.state.data?.meta?.currency_code ||
+            "INR";
+
+        if (!Number.isFinite(amount)) {
+            return "0.00";
+        }
+
+        try {
+            return new Intl.NumberFormat(undefined, {
+                style: "currency",
+                currency,
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(amount);
+        } catch {
+            return `${this.costTableState.currency_symbol || ""}${amount.toLocaleString(
+                undefined,
+                { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+            )}`;
+        }
+    }
+
+    openVehicleCostReport() {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            name: "Vehicle Cost Report",
+            res_model: "fleet.vehicle.cost.report",
+            view_mode: "pivot,list,graph",
+            views: [
+                [false, "pivot"],
+                [false, "list"],
+                [false, "graph"],
+            ],
+        });
+    }
+
+    async refresh() {
+        await Promise.allSettled([
+            this.loadDashboardData(),
+            this._loadVehicleCostTable(),
+        ]);
+        this.notification.add("Dashboard refreshed.", { type: "success" });
+    }
+
     setActiveTab(tab) {
         this.state.activeTab = tab;
     }
 
     formatCurrency(value) {
-        if (value === undefined || value === null) return '$0.00';
-        const numValue = Number(value);
-        if (isNaN(numValue)) return '$0.00';
-        
-        // Format large numbers with K, M, B suffix
-        if (Math.abs(numValue) >= 1000000000) {
-            return '$' + (numValue / 1000000000).toFixed(1) + 'B';
-        } else if (Math.abs(numValue) >= 1000000) {
-            return '$' + (numValue / 1000000).toFixed(1) + 'M';
-        } else if (Math.abs(numValue) >= 10000) {
-            return '$' + (numValue / 1000).toFixed(1) + 'K';
+        const amount = Number(value || 0);
+        const currency = this.state.data?.meta?.currency_code || "INR";
+
+        if (!Number.isFinite(amount)) {
+            return "0.00";
         }
-        
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }).format(numValue);
+
+        // Keep the currency formatting locale-aware.  We intentionally avoid
+        // hard-coding USD because the Odoo company currency is configurable.
+        try {
+            return new Intl.NumberFormat(undefined, {
+                style: "currency",
+                currency,
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+                notation: Math.abs(amount) >= 100000
+                    ? "compact"
+                    : "standard",
+            }).format(amount);
+        } catch {
+            const symbol = this.state.data?.meta?.currency_symbol || "";
+            return `${symbol}${amount.toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            })}`;
+        }
     }
-    
+
     formatCompactNumber(value) {
-        if (value === undefined || value === null) return '0';
-        const numValue = Number(value);
-        if (isNaN(numValue)) return '0';
-        
-        // Format large numbers with K, M, B suffix
-        if (Math.abs(numValue) >= 1000000000) {
-            return (numValue / 1000000000).toFixed(1) + 'B';
-        } else if (Math.abs(numValue) >= 1000000) {
-            return (numValue / 1000000).toFixed(1) + 'M';
-        } else if (Math.abs(numValue) >= 10000) {
-            return (numValue / 1000).toFixed(1) + 'K';
+        const amount = Number(value || 0);
+        if (!Number.isFinite(amount)) {
+            return "0";
         }
-        
-        return numValue.toLocaleString('en-US');
+        return new Intl.NumberFormat(undefined, {
+            notation: "compact",
+            maximumFractionDigits: 1,
+        }).format(amount);
     }
 
     formatNumber(value, decimals = 2) {
-        if (value === undefined || value === null) return '0';
-        const numValue = Number(value);
-        if (isNaN(numValue)) return '0';
-        
-        return numValue.toLocaleString('en-US', {
+        const amount = Number(value || 0);
+        if (!Number.isFinite(amount)) {
+            return "0";
+        }
+        return amount.toLocaleString(undefined, {
             minimumFractionDigits: decimals,
-            maximumFractionDigits: decimals
+            maximumFractionDigits: decimals,
         });
     }
-    
+
     formatDate(dateString) {
-        if (!dateString) return '';
-        const options = { 
-            year: 'numeric', 
-            month: 'short', 
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        };
-        return new Date(dateString).toLocaleDateString('en-US', options);
+        if (!dateString) {
+            return "";
+        }
+
+        // Dashboard dates are Odoo date-only values.  Parsing them as local
+        // dates avoids the UTC-minus-one-day issue common in browser UIs.
+        const date = this.parseDateOnly(dateString);
+        if (!date) {
+            return dateString;
+        }
+
+        return date.toLocaleDateString(undefined, {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+        });
     }
-    
-    getTimeAgo(dateString) {
-        if (!dateString) return '';
-        const date = new Date(dateString);
-        const now = new Date();
-        const seconds = Math.floor((now - date) / 1000);
-        
-        let interval = Math.floor(seconds / 31536000);
-        if (interval >= 1) return `${interval} year${interval === 1 ? '' : 's'} ago`;
-        
-        interval = Math.floor(seconds / 2592000);
-        if (interval >= 1) return `${interval} month${interval === 1 ? '' : 's'} ago`;
-        
-        interval = Math.floor(seconds / 86400);
-        if (interval >= 1) return `${interval} day${interval === 1 ? '' : 's'} ago`;
-        
-        interval = Math.floor(seconds / 3600);
-        if (interval >= 1) return `${interval} hour${interval === 1 ? '' : 's'} ago`;
-        
-        interval = Math.floor(seconds / 60);
-        if (interval >= 1) return `${interval} minute${interval === 1 ? '' : 's'} ago`;
-        
-        return 'Just now';
+
+    getTimeAgo(dateValue) {
+        if (!dateValue) {
+            return "";
+        }
+
+        const date = dateValue instanceof Date
+            ? dateValue
+            : new Date(dateValue);
+        const seconds = Math.max(
+            0,
+            Math.floor((Date.now() - date.getTime()) / 1000)
+        );
+
+        if (seconds < 60) {
+            return "Just now";
+        }
+
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) {
+            return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+        }
+
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) {
+            return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+        }
+
+        const days = Math.floor(hours / 24);
+        if (days < 30) {
+            return `${days} day${days === 1 ? "" : "s"} ago`;
+        }
+
+        const months = Math.floor(days / 30);
+        if (months < 12) {
+            return `${months} month${months === 1 ? "" : "s"} ago`;
+        }
+
+        const years = Math.floor(days / 365);
+        return `${years} year${years === 1 ? "" : "s"} ago`;
+    }
+
+    getMaintenanceBadgeClass(maintenance) {
+        if (maintenance.overdue) {
+            return "danger";
+        }
+        if (
+            maintenance.days_until_due >= 0 &&
+            maintenance.days_until_due <= 7
+        ) {
+            return "warning";
+        }
+        return "info";
     }
 }
 
-// Add template and registry
 FleetDashboard.template = "fleet_operations_pro.Dashboard";
 
-// Add component to the action registry
 registry.category("actions").add("fleet_dashboard", FleetDashboard);
-
-// Add component to the public components for potential reuse
-registry.category("public_components").add("fleet_dashboard", FleetDashboard);

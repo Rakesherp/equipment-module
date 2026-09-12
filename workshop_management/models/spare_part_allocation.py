@@ -111,11 +111,26 @@ class SparePartAllocation(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('name', 'New') == 'New':
-                vals['name'] = (
-                    self.env['ir.sequence'].next_by_code('spare.part.allocation')
-                    or 'SPA'
+            if vals.get("name", "New") == "New":
+                sequence = (
+                        self.env["ir.sequence"].next_by_code(
+                            "spare.part.allocation"
+                        )
+                        or "SPA"
                 )
+
+                demand_id = vals.get("demand_id")
+
+                if demand_id:
+                    demand = self.env["spare.part.demand"].browse(demand_id)
+
+                    if demand.job_sheet_id:
+                        vals["name"] = (
+                            f"{sequence}-{demand.job_sheet_id.name}"
+                        )
+                    else:
+                        vals["name"] = sequence
+
         return super().create(vals_list)
 
     # ─────────────────────────────────────────────
@@ -123,6 +138,9 @@ class SparePartAllocation(models.Model):
     # ─────────────────────────────────────────────
 
     def action_allocate(self):
+        if not (self.env.user.has_group('workshop_management.group_spare_allocation_user')
+                or self.env.user.has_group('workshop_management.group_workshop_manager')):
+            raise ValidationError(_('You do not have permission to allocate spare parts.'))
         for rec in self:
             if not rec.line_ids:
                 raise ValidationError(_('Add at least one product before allocating.'))

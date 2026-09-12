@@ -68,7 +68,7 @@
             <form string="Maintenance Schedule">
                 <header>
                     <button name="action_create_maintenance"
-                            string="Create Maintenance Record"
+                            string="Create Maintenance"
                             type="object" class="btn-primary"
                             invisible="apply_to_all_vehicles == True"/>
                 </header>
@@ -79,6 +79,13 @@
                                 icon="fa-wrench">
                             <field name="maintenance_count"
                                    widget="statinfo" string="Maintenance"/>
+                        </button>
+                        <button name="action_view_job_sheets"
+                                type="object" class="oe_stat_button"
+                                icon="fa-tasks"
+                                invisible="job_sheet_count == 0">
+                            <field name="job_sheet_count"
+                                   widget="statinfo" string="Job Sheets"/>
                         </button>
                     </div>
 

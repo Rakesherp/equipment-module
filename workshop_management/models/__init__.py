@@ -6,3 +6,4 @@ from . import work_order_line
 from . import spare_part_demand
 from . import spare_part_allocation
 from . import workflow_automation
+from . import workshop_dashboard

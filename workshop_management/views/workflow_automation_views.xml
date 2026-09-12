@@ -68,6 +68,7 @@
                     <button name="action_run_workflow"
                             string="▶  Run Full Workflow"
                             type="object"
+                            groups="workshop_management.group_workshop_manager"
                             class="btn-primary"
                             data-hotkey="v"/>
                     <button string="Cancel"
@@ -95,6 +96,7 @@
                         type="object"
                         string="⚡ Run Full Workflow"
                         class="btn-success"
+                        groups="workshop_management.group_workshop_manager"
                         invisible="state == 'done'"
                         title="Automatically run: Stock Issue → Journal Post → Complete WO → Job Sheet Done"/>
             </header>
@@ -104,6 +106,7 @@
                 <button type="object"
                         name="action_open_workflow_wizard"
                         class="oe_stat_button"
+                        groups="workshop_management.group_workshop_manager"
                         icon="fa-bolt"
                         invisible="state == 'done'">
                     <div class="o_field_widget o_stat_info">

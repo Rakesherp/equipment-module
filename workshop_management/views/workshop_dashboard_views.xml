@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_workshop_dashboard" model="ir.actions.client">
+        <field name="name">Workshop Dashboard</field>
+        <field name="tag">workshop_dashboard</field>
+    </record>
+
+    <menuitem id="menu_workshop_dashboard"
+              name="Dashboard"
+              parent="menu_workshop_root"
+              action="action_workshop_dashboard"
+              sequence="1"/>
+</odoo>

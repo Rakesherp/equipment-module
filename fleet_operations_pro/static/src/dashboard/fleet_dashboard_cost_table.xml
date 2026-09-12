@@ -19,8 +19,8 @@
         the main content area.  Adjust the xpath if the target
         element id differs in your build.
     -->
-    <t t-inherit="fleet_operations_pro.fleet_dashboard" t-inherit-mode="extension">
-        <xpath expr="//div[hasclass('fleet_dashboard_content')]" position="inside">
+    <t t-inherit="fleet_operations_pro.Dashboard" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_fleet_dashboard')]/div[last()]" position="before">
 
             <!-- ════════════════════════════════════════════════════
                  VEHICLE COST SUMMARY TABLE
@@ -86,7 +86,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <t t-foreach="costTableState.rows" t-as="row" t-key="row_index">
+                                <t t-foreach="costTableState.rows" t-as="row" t-key="row.vehicle_id || row.vehicle_name || row.license_plate || row_index">
                                     <tr>
                                         <td class="fw-semibold">
                                             <t t-out="row.vehicle_name"/>
@@ -126,41 +126,30 @@
                                 </t>
                             </tbody>
                             <!-- Totals footer -->
+                            <t t-set="totals" t-value="getCostTableTotals()"/>
                             <tfoot class="table-secondary fw-bold">
                                 <tr>
                                     <td colspan="3">Total</td>
                                     <td class="text-end">
-                                        <t t-out="formatCurrency(
-                                            costTableState.rows.reduce(
-                                                (s, r) => s + (r.wo_spare_parts_cost || 0), 0))"/>
+                                        <t t-out="formatCurrency(totals.wo_spare_parts_cost)"/>
                                     </td>
                                     <td class="text-end">
-                                        <t t-out="formatCurrency(
-                                            costTableState.rows.reduce(
-                                                (s, r) => s + (r.maint_cost || 0), 0))"/>
+                                        <t t-out="formatCurrency(totals.maint_cost)"/>
                                     </td>
                                     <td class="text-end">
-                                        <t t-out="formatCurrency(
-                                            costTableState.rows.reduce(
-                                                (s, r) => s + (r.log_cost || 0), 0))"/>
+                                        <t t-out="formatCurrency(totals.log_cost)"/>
                                     </td>
                                     <td class="text-end">
-                                        <t t-out="costTableState.rows.reduce(
-                                            (s, r) => s + (r.fuel_qty || 0), 0).toFixed(1)"/>
+                                        <t t-out="totals.fuel_qty.toFixed(1)"/>
                                     </td>
                                     <td class="text-end">
-                                        <t t-out="formatCurrency(
-                                            costTableState.rows.reduce(
-                                                (s, r) => s + (r.fuel_cost || 0), 0))"/>
+                                        <t t-out="formatCurrency(totals.fuel_cost)"/>
                                     </td>
                                     <td class="text-end">
-                                        <t t-out="costTableState.rows.reduce(
-                                            (s, r) => s + (r.distance_km || 0), 0).toFixed(1)"/>
+                                        <t t-out="totals.distance_km.toFixed(1)"/>
                                     </td>
                                     <td class="text-end" style="background:#d0e9ff;">
-                                        <t t-out="formatCurrency(
-                                            costTableState.rows.reduce(
-                                                (s, r) => s + (r.total_cost || 0), 0))"/>
+                                        <t t-out="formatCurrency(totals.total_cost)"/>
                                     </td>
                                     <td></td>
                                 </tr>

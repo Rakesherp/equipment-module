@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="workshop_management.WorkshopDashboard">
+        <div class="ws-dashboard">
+            <div class="ws-header">
+                <div>
+                    <h1>Workshop Dashboard</h1>
+                    <p>Live workshop operations overview</p>
+                </div>
+                <div class="ws-header-actions">
+                    <select class="form-select ws-workshop-select" t-on-change="onWorkshopChange">
+                        <option value="">All Workshops</option>
+                        <t t-if="state.data">
+                            <t t-foreach="state.data.workshops" t-as="workshop" t-key="workshop.id">
+                                <option t-att-value="workshop.id" t-att-selected="state.workshopId === workshop.id">
+                                    <t t-esc="workshop.name"/>
+                                </option>
+                            </t>
+                        </t>
+                    </select>
+                    <button class="btn btn-outline-secondary" t-on-click="refresh" title="Refresh">
+                        <i class="fa fa-refresh me-1"/> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <t t-if="state.loading">
+                <div class="ws-loading">
+                    <i class="fa fa-spinner fa-spin fa-2x"/>
+                    <span>Loading workshop data...</span>
+                </div>
+            </t>
+
+            <t t-if="!state.loading and state.data">
+                <div class="ws-kpi-grid">
+                    <button class="ws-kpi ws-kpi-primary" t-on-click="openAllJobs">
+                        <span class="ws-kpi-icon"><i class="fa fa-wrench"/></span>
+                        <span><small>Open Job Sheets</small><strong><t t-esc="formatNumber(state.data.kpis.open_jobs)"/></strong></span>
+                    </button>
+                    <button class="ws-kpi" t-on-click="() => openJobState('diagnosis')">
+                        <span class="ws-kpi-icon"><i class="fa fa-search"/></span>
+                        <span><small>In Diagnosis</small><strong><t t-esc="formatNumber(state.data.kpis.diagnosis)"/></strong></span>
+                    </button>
+                    <button class="ws-kpi" t-on-click="() => openJobState('approved')">
+                        <span class="ws-kpi-icon"><i class="fa fa-check-circle"/></span>
+                        <span><small>Awaiting Execution</small><strong><t t-esc="formatNumber(state.data.kpis.awaiting_approval)"/></strong></span>
+                    </button>
+                    <button class="ws-kpi ws-kpi-success" t-on-click="() => openJobState('done')">
+                        <span class="ws-kpi-icon"><i class="fa fa-check"/></span>
+                        <span><small>Completed Today</small><strong><t t-esc="formatNumber(state.data.kpis.completed_today)"/></strong></span>
+                    </button>
+                    <button class="ws-kpi" t-on-click="() => openWorkOrders('in_progress')">
+                        <span class="ws-kpi-icon"><i class="fa fa-cogs"/></span>
+                        <span><small>Work Orders In Progress</small><strong><t t-esc="formatNumber(state.data.kpis.work_orders_progress)"/></strong></span>
+                    </button>
+                    <button class="ws-kpi" t-on-click="() => openSpare('spare.part.demand', 'draft', 'Spare Part Demand')">
+                        <span class="ws-kpi-icon"><i class="fa fa-cubes"/></span>
+                        <span><small>Pending Spare Demand</small><strong><t t-esc="formatNumber(state.data.kpis.pending_demands)"/></strong></span>
+                    </button>
+                    <button class="ws-kpi" t-on-click="() => openSpare('spare.part.allocation', 'allocated', 'Spare Part Allocation')">
+                        <span class="ws-kpi-icon"><i class="fa fa-share-alt"/></span>
+                        <span><small>Allocated Parts</small><strong><t t-esc="formatNumber(state.data.kpis.allocated_parts)"/></strong></span>
+                    </button>
+                    <button class="ws-kpi ws-kpi-warning">
+                        <span class="ws-kpi-icon"><i class="fa fa-calendar"/></span>
+                        <span><small>PM Overdue</small><strong><t t-esc="formatNumber(state.data.maintenance.overdue)"/></strong></span>
+                    </button>
+                </div>
+
+                <div class="ws-main-grid">
+                    <section class="ws-card">
+                        <div class="ws-card-header">
+                            <div><h3>Job Sheet Status</h3><span>Current workload by stage</span></div>
+                            <button class="btn btn-sm btn-light" t-on-click="openAllJobs">View All</button>
+                        </div>
+                        <div class="ws-bars">
+                            <t t-foreach="state.data.job_status" t-as="item" t-key="item.key">
+                                <div class="ws-bar-row">
+                                    <div class="ws-bar-label"><span><t t-esc="item.label"/></span><b><t t-esc="item.value"/></b></div>
+                                    <div class="ws-bar-track"><div class="ws-bar-fill" t-att-style="`width:${barWidth(item.value, state.data.job_status)}`"/></div>
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+
+                    <section class="ws-card">
+                        <div class="ws-card-header">
+                            <div><h3>Work Order Status</h3><span>Execution progress</span></div>
+                            <button class="btn btn-sm btn-light" t-on-click="() => open('workshop.work.order')">View All</button>
+                        </div>
+                        <div class="ws-bars">
+                            <t t-foreach="state.data.work_order_status" t-as="item" t-key="item.key">
+                                <div class="ws-bar-row">
+                                    <div class="ws-bar-label"><span><t t-esc="item.label"/></span><b><t t-esc="item.value"/></b></div>
+                                    <div class="ws-bar-track"><div class="ws-bar-fill" t-att-style="`width:${barWidth(item.value, state.data.work_order_status)}`"/></div>
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+
+                    <section class="ws-card ws-maintenance-card">
+                        <div class="ws-card-header">
+                            <div><h3>Preventive Maintenance</h3><span>Fleet maintenance schedule</span></div>
+                        </div>
+                        <div class="ws-maintenance-summary">
+                            <div><small>Overdue</small><strong><t t-esc="state.data.maintenance.overdue"/></strong></div>
+                            <div><small>Due Next 7 Days</small><strong><t t-esc="state.data.maintenance.due_next_7_days"/></strong></div>
+                        </div>
+                        <p class="ws-note">Use Fleet Maintenance Schedule for full PM details.</p>
+                    </section>
+                </div>
+
+                <section class="ws-card ws-recent-card">
+                    <div class="ws-card-header">
+                        <div><h3>Recent Job Sheets</h3><span>Latest workshop activity</span></div>
+                        <button class="btn btn-sm btn-light" t-on-click="openAllJobs">View All</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table ws-table mb-0">
+                            <thead><tr><th>Job Sheet</th><th>Date</th><th>Vehicle</th><th>Workshop</th><th>Entry Type</th><th>Status</th></tr></thead>
+                            <tbody>
+                                <t t-if="state.data.recent_jobs.length">
+                                    <t t-foreach="state.data.recent_jobs" t-as="job" t-key="job.id">
+                                        <tr t-on-click="() => open('workshop.job.sheet', [['id', '=', job.id]])">
+                                            <td class="fw-bold"><t t-esc="job.name"/></td>
+                                            <td><t t-esc="job.date"/></td>
+                                            <td><t t-esc="job.vehicle"/></td>
+                                            <td><t t-esc="job.workshop"/></td>
+                                            <td><t t-esc="job.entry_type_label"/></td>
+                                            <td><span t-att-class="statusClass(job.state)"><t t-esc="job.state_label"/></span></td>
+                                        </tr>
+                                    </t>
+                                </t>
+                                <t t-else=""><tr><td colspan="6" class="text-center py-4 text-muted">No job sheets found.</td></tr></t>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </t>
+        </div>
+    </t>
+</templates>

@@ -113,6 +113,8 @@ class WorkshopWorkflowAutomation(models.TransientModel):
         Returns a result wizard showing what was done.
         """
         self.ensure_one()
+        if not self.env.user.has_group('workshop_management.group_workshop_manager'):
+            raise UserError(_('Only a Workshop Manager can run the Full Workflow automation.'))
         js = self.job_sheet_id
 
         results = []
@@ -404,6 +406,8 @@ class WorkshopJobSheetAutomation(models.Model):
     def action_open_workflow_wizard(self):
         """Opens the full workflow automation wizard."""
         self.ensure_one()
+        if not self.env.user.has_group('workshop_management.group_workshop_manager'):
+            raise UserError(_('Only a Workshop Manager can run the Full Workflow automation.'))
         wizard = self.env['workshop.workflow.automation'].create({
             'job_sheet_id': self.id,
         })
@@ -421,6 +425,8 @@ class WorkshopJobSheetAutomation(models.Model):
         Batch: run full workflow for all selected job sheets
         without wizard confirmation. Used from list view.
         """
+        if not self.env.user.has_group('workshop_management.group_workshop_manager'):
+            raise UserError(_('Only a Workshop Manager can run the Full Workflow automation.'))
         for js in self:
             wizard = self.env['workshop.workflow.automation'].create({
                 'job_sheet_id': js.id,

@@ -607,3 +607,27 @@ $gray-900: #0f172a;  // Almost black for high contrast text
         }
     }
 }
+
+// -----------------------------------------------------------------------------
+// Dashboard production additions
+// -----------------------------------------------------------------------------
+.o_fleet_dashboard {
+    .o_dashboard_header {
+        flex-wrap: wrap;
+        gap: 12px;
+
+        h2 {
+            margin-bottom: 0;
+        }
+    }
+
+    .badge {
+        white-space: nowrap;
+    }
+
+    .o_fleet_maintenance_alert {
+        .list-group-item {
+            transition: background-color 0.15s ease-in-out;
+        }
+    }
+}

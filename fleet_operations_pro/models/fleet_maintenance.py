@@ -140,11 +140,8 @@ class FleetMaintenance(models.Model):
     def create(self, vals_list):
         maintenances = super().create(vals_list)
         for m in maintenances:
-            if m.vehicle_id:
-                if not m.vehicle_id.odometer_date or m.date >= m.vehicle_id.odometer_date:
-                    m.vehicle_id.write({'odometer': m.odometer, 'odometer_date': m.date})
-                if m.state == 'in_progress':
-                    m.vehicle_id.write({'state': 'in_maintenance'})
+            if m.state == 'in_progress' and m.vehicle_id:
+                m.vehicle_id.write({'state': 'in_maintenance'})
         return maintenances
 
     def write(self, vals):
@@ -174,6 +171,29 @@ class FleetMaintenance(models.Model):
             raise ValidationError(_('Only scheduled maintenance can be started!'))
         self.write({'state': 'in_progress'})
 
+    def _update_maintenance_schedule_after_completion(self):
+        self.ensure_one()
+        schedule = self.schedule_id
+        if not schedule:
+            return
+
+        completion_date = self.completion_date or fields.Date.today()
+        schedule_vals = {}
+        if schedule.schedule_by_time:
+            schedule_vals['last_maintenance_date'] = completion_date
+        if schedule.schedule_by_odometer:
+            schedule_vals['last_maintenance_odometer'] = self.odometer
+
+        if schedule_vals:
+            schedule.write(schedule_vals)
+
+        self.message_post(
+            body=_(
+                'Maintenance completed. Schedule <b>%s</b> updated with the actual '
+                'completion date/meter. Next due values have been recalculated.'
+            ) % schedule.display_name
+        )
+
     def action_complete_maintenance(self):
         self.ensure_one()
         if self.state not in ['scheduled', 'in_progress']:
@@ -198,6 +218,7 @@ class FleetMaintenance(models.Model):
             }).id
 
         self.write({'state': 'completed', 'completion_date': fields.Date.today()})
+        self._update_maintenance_schedule_after_completion()
 
         # Auto-post journal if configured
         if self.project_id:

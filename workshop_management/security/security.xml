@@ -1,16 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- Workshop User -->
     <record id="group_workshop_user" model="res.groups">
         <field name="name">Workshop User</field>
         <field name="category_id" ref="base.module_category_services"/>
     </record>
 
-    <!-- Workshop Manager -->
+    <record id="group_workshop_technician" model="res.groups">
+        <field name="name">Workshop Technician</field>
+        <field name="category_id" ref="base.module_category_services"/>
+        <field name="implied_ids" eval="[(4, ref('group_workshop_user'))]"/>
+    </record>
+
+    <record id="group_spare_demand_user" model="res.groups">
+        <field name="name">Spare Part Demand User</field>
+        <field name="category_id" ref="base.module_category_services"/>
+    </record>
+
+    <record id="group_spare_demand_approver" model="res.groups">
+        <field name="name">Spare Part Demand Approver</field>
+        <field name="category_id" ref="base.module_category_services"/>
+        <field name="implied_ids" eval="[(4, ref('group_spare_demand_user'))]"/>
+    </record>
+
+    <record id="group_spare_allocation_user" model="res.groups">
+        <field name="name">Spare Part Allocation User</field>
+        <field name="category_id" ref="base.module_category_services"/>
+    </record>
+
+    <record id="group_spare_allocation_manager" model="res.groups">
+        <field name="name">Spare Part Allocation Manager</field>
+        <field name="category_id" ref="base.module_category_services"/>
+        <field name="implied_ids" eval="[(4, ref('group_spare_allocation_user'))]"/>
+    </record>
+
     <record id="group_workshop_manager" model="res.groups">
         <field name="name">Workshop Manager</field>
         <field name="category_id" ref="base.module_category_services"/>
-        <field name="implied_ids" eval="[(4, ref('group_workshop_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('group_workshop_technician')), (4, ref('group_spare_demand_approver')), (4, ref('group_spare_allocation_manager'))]"/>
+    </record>
+
+    <record id="group_workshop_admin" model="res.groups">
+        <field name="name">Workshop Administrator</field>
+        <field name="category_id" ref="base.module_category_services"/>
+        <field name="implied_ids" eval="[(4, ref('group_workshop_manager'))]"/>
     </record>
 
 </odoo>

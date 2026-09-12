@@ -47,22 +47,39 @@ class SparePartDemand(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('name', 'New') == 'New':
-                vals['name'] = (
-                    self.env['ir.sequence'].next_by_code('spare.part.demand')
-                    or 'SPD')
+            job_sheet_id = vals.get("job_sheet_id")
+
+            if vals.get("name", "New") == "New":
+                sequence = (
+                        self.env["ir.sequence"].next_by_code("spare.part.demand")
+                        or "SPD"
+                )
+
+                if job_sheet_id:
+                    job_sheet = self.env["workshop.job.sheet"].browse(job_sheet_id)
+                    vals["name"] = f"{sequence}-{job_sheet.name}"
+                else:
+                    vals["name"] = sequence
+
         return super().create(vals_list)
 
     def action_approve(self):
+        if not self.env.user.has_group('workshop_management.group_spare_demand_approver'):
+            raise ValidationError(_('Only a Spare Part Demand Approver can approve a demand.'))
         for rec in self:
             if not rec.line_ids:
                 raise ValidationError(_('Add at least one spare part before approving.'))
             rec.state = 'approved'
 
     def action_issue(self):
+        if not self.env.user.has_group('workshop_management.group_spare_allocation_manager'):
+            raise ValidationError(_('Only a Spare Part Allocation Manager can issue a demand.'))
         for rec in self:
             if rec.state != 'approved':
                 raise ValidationError(_('Only approved demands can be issued.'))
+            allocations = self.env['spare.part.allocation'].search([('demand_id', '=', rec.id), ('state', '!=', 'cancel')])
+            if not allocations or any(a.state != 'issued' for a in allocations):
+                raise ValidationError(_('The related Spare Part Allocation must be issued before the demand can be marked Issued.'))
             rec.state = 'issued'
 
     def action_cancel(self):
@@ -82,6 +99,11 @@ class SparePartDemand(models.Model):
     # FIX 3: pass unit_price from demand lines → allocation lines
     def action_create_allocation(self):
         self.ensure_one()
+        if not (self.env.user.has_group('workshop_management.group_spare_allocation_user')
+                or self.env.user.has_group('workshop_management.group_workshop_manager')):
+            raise ValidationError(_('You do not have permission to create a Spare Part Allocation.'))
+        if self.state != 'approved':
+            raise ValidationError(_('Only approved Spare Part Demands can create an allocation.'))
         warehouse = self.env['stock.warehouse'].search([], limit=1)
         allocation = self.env['spare.part.allocation'].create({
             'demand_id': self.id,

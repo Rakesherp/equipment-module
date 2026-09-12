@@ -19,4 +19,19 @@
         <field name="prefix">WO/</field>
         <field name="padding">5</field>
     </record>
+     <!-- Spare Part Demand -->
+    <record id="seq_spare_part_demand" model="ir.sequence">
+        <field name="name">Spare Part Demand</field>
+        <field name="code">spare.part.demand</field>
+        <field name="prefix">SPD/</field>
+        <field name="padding">5</field>
+    </record>
+
+    <!-- Spare Part Allocation -->
+    <record id="seq_spare_part_allocation" model="ir.sequence">
+        <field name="name">Spare Part Allocation</field>
+        <field name="code">spare.part.allocation</field>
+        <field name="prefix">SPA/</field>
+        <field name="padding">5</field>
+    </record>
 </odoo>

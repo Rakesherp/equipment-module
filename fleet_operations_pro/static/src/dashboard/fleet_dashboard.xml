@@ -4,7 +4,18 @@
         <div class="o_fleet_dashboard">
             <!-- Dashboard Header -->
             <div class="o_dashboard_header">
-                <h2>Fleet Operations Dashboard</h2>
+                <div>
+                    <h2 class="mb-1">Fleet Operations Dashboard</h2>
+                    <t t-if="state.data and state.data.meta">
+                        <small class="text-muted">
+                            Period: <t t-esc="formatDate(state.data.meta.period_start)"/>
+                            – <t t-esc="formatDate(state.data.meta.period_end)"/>
+                            <t t-if="state.data.meta.distance_source">
+                                <span class="ms-2">• Distance: <t t-esc="state.data.meta.distance_source"/></span>
+                            </t>
+                        </small>
+                    </t>
+                </div>
                 <div class="d-flex gap-2">
                     <button class="btn btn-primary" t-on-click="refresh">
                         <i class="fa fa-refresh"/> Refresh
@@ -62,7 +73,7 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div>
-                                            <h5 class="card-title">Total Costs (30d)</h5>
+                                            <h5 class="card-title">Operating Costs (30d)</h5>
                                             <h2 class="mb-0"><t t-esc="formatCurrency(state.data.kpis.total_costs)"/></h2>
                                             <small class="text-muted">
                                                 Fuel: <t t-esc="formatCurrency(state.data.kpis.total_fuel_cost)"/>
@@ -128,7 +139,10 @@
                                         <h6 class="card-title mb-0">Maintenance Cost</h6>
                                     </div>
                                     <h4 class="mb-0"><t t-esc="formatCurrency(state.data.kpis.total_maintenance_cost)"/></h4>
-                                    <small class="text-muted">Last 30 days</small>
+                                    <small class="text-muted">
+                                        <t t-esc="state.data.kpis.completed_maintenance_count"/> completed
+                                        • <t t-esc="state.data.kpis.open_maintenance_count"/> open
+                                    </small>
                                 </div>
                             </div>
                         </div>
@@ -371,6 +385,17 @@
                                     <h5 class="mb-0"><i class="fa fa-wrench"/> Upcoming Maintenance</h5>
                                 </div>
                                 <div class="card-body">
+                                    <div class="d-flex gap-2 mb-3">
+                                        <span class="badge bg-danger">
+                                            <t t-esc="state.data.kpis.maintenance_overdue_count"/> Overdue
+                                        </span>
+                                        <span class="badge bg-warning text-dark">
+                                            <t t-esc="state.data.kpis.maintenance_due_count"/> Due / Due Soon
+                                        </span>
+                                        <span class="badge bg-secondary">
+                                            <t t-esc="state.data.kpis.open_maintenance_count"/> Open Orders
+                                        </span>
+                                    </div>
                                     <t t-if="state.data.alerts.upcoming_maintenance.length">
                                         <div class="list-group list-group-flush">
                                             <t t-foreach="state.data.alerts.upcoming_maintenance" t-as="maint" t-key="maint_index">
@@ -381,10 +406,18 @@
                                                             <small class="text-muted"><t t-esc="maint.maintenance_type"/></small>
                                                         </div>
                                                         <div class="text-end">
-                                                            <small class="badge bg-warning"><t t-esc="maint.due_date"/></small>
+                                                            <small t-att-class="'badge bg-' + getMaintenanceBadgeClass(maint)">
+                                                                <t t-if="maint.overdue">OVERDUE</t>
+                                                                <t t-else=""><t t-esc="formatDate(maint.due_date)"/></t>
+                                                            </small>
                                                             <t t-if="maint.odometer_due">
                                                                 <br/>
-                                                                <small class="text-muted"><t t-esc="formatNumber(maint.odometer_due, 0)"/> km</small>
+                                                                <small class="text-muted">
+                                                                    <t t-esc="formatNumber(maint.odometer_due, 0)"/> due
+                                                                    <t t-if="maint.current_odometer">
+                                                                        • <t t-esc="formatNumber(maint.current_odometer, 0)"/> current
+                                                                    </t>
+                                                                </small>
                                                             </t>
                                                         </div>
                                                     </div>
@@ -429,6 +462,92 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+
+                    <!-- Vehicle Cost Summary -->
+                    <div class="o_fleet_cost_table_section mt-4">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h5 class="mb-0">
+                                <i class="fa fa-table me-2"/>
+                                Vehicle Cost Summary
+                            </h5>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-secondary" t-on-click="refreshCostTable">
+                                    <i class="fa fa-refresh me-1"/> Refresh
+                                </button>
+                                <button class="btn btn-sm btn-primary" t-on-click="openVehicleCostReport">
+                                    <i class="fa fa-bar-chart me-1"/> Full Report
+                                </button>
+                            </div>
+                        </div>
+
+                        <t t-if="costTableState.loading">
+                            <div class="text-center py-4 text-muted border rounded">
+                                <i class="fa fa-spinner fa-spin fa-2x"/>
+                                <div class="mt-2">Loading cost data...</div>
+                            </div>
+                        </t>
+                        <t t-elif="costTableState.rows.length === 0">
+                            <div class="text-center py-4 text-muted border rounded">
+                                <i class="fa fa-inbox fa-2x"/>
+                                <div class="mt-2">No cost data available yet.</div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover table-bordered o_fleet_cost_table" style="font-size:12px;">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Vehicle</th>
+                                            <th>Plate</th>
+                                            <th>Category</th>
+                                            <th class="text-end">Spare Parts</th>
+                                            <th class="text-end">Maintenance</th>
+                                            <th class="text-end">Log Rent</th>
+                                            <th class="text-end">Fuel (L)</th>
+                                            <th class="text-end">Fuel Cost</th>
+                                            <th class="text-end">Dist (km)</th>
+                                            <th class="text-end">Total Cost</th>
+                                            <th class="text-end">Cost/km</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="costTableState.rows" t-as="row" t-key="row.vehicle_name + '|' + (row.license_plate || '')">
+                                            <tr>
+                                                <td class="fw-semibold"><t t-esc="row.vehicle_name || '—'"/></td>
+                                                <td class="text-muted"><t t-esc="row.license_plate || '—'"/></td>
+                                                <td><t t-esc="row.category || '—'"/></td>
+                                                <td class="text-end"><t t-esc="formatCostCurrency(row.wo_spare_parts_cost)"/></td>
+                                                <td class="text-end"><t t-esc="formatCostCurrency(row.maint_cost)"/></td>
+                                                <td class="text-end"><t t-esc="formatCostCurrency(row.log_cost)"/></td>
+                                                <td class="text-end"><t t-esc="formatNumber(row.fuel_qty, 1)"/></td>
+                                                <td class="text-end"><t t-esc="formatCostCurrency(row.fuel_cost)"/></td>
+                                                <td class="text-end"><t t-esc="formatNumber(row.distance_km, 1)"/></td>
+                                                <td class="text-end fw-bold"><t t-esc="formatCostCurrency(row.total_cost)"/></td>
+                                                <td class="text-end text-muted"><t t-esc="formatNumber(row.cost_per_km, 3)"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                    <tfoot class="table-secondary fw-bold">
+                                        <tr>
+                                            <td colspan="3">Total</td>
+                                            <td class="text-end"><t t-esc="formatCostCurrency(getCostTableTotal('wo_spare_parts_cost'))"/></td>
+                                            <td class="text-end"><t t-esc="formatCostCurrency(getCostTableTotal('maint_cost'))"/></td>
+                                            <td class="text-end"><t t-esc="formatCostCurrency(getCostTableTotal('log_cost'))"/></td>
+                                            <td class="text-end"><t t-esc="formatNumber(getCostTableTotal('fuel_qty'), 1)"/></td>
+                                            <td class="text-end"><t t-esc="formatCostCurrency(getCostTableTotal('fuel_cost'))"/></td>
+                                            <td class="text-end"><t t-esc="formatNumber(getCostTableTotal('distance_km'), 1)"/></td>
+                                            <td class="text-end"><t t-esc="formatCostCurrency(getCostTableTotal('total_cost'))"/></td>
+                                            <td/>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                            <small class="text-muted">
+                                Showing top <t t-esc="costTableState.rows.length"/> vehicles by total cost.
+                            </small>
+                        </t>
                     </div>
 
                     <!-- Footer Info -->

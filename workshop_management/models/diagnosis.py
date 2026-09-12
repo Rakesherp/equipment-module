@@ -38,6 +38,9 @@ class WorkshopDiagnosis(models.Model):
     ], default="draft", tracking=True)
 
     spare_demand_count = fields.Integer(compute="_compute_spare_demand")
+    spare_demand_id = fields.Many2one(
+        "spare.part.demand", string="Spare Part Demand", readonly=True, copy=False
+    )
 
     def _compute_spare_demand(self):
         for rec in self:
@@ -76,6 +79,8 @@ class WorkshopDiagnosis(models.Model):
             rec.state = "confirmed"
 
     def action_approve(self):
+        if not self.env.user.has_group('workshop_management.group_workshop_manager'):
+            raise ValidationError('Only a Workshop Manager can approve a diagnosis.')
         for rec in self:
             rec.state = "approved"
 
@@ -89,9 +94,17 @@ class WorkshopDiagnosis(models.Model):
 
     # FIX 2: copy price_unit from diagnosis.line → demand.line
     def action_create_spare_demand(self):
+        if not (self.env.user.has_group('workshop_management.group_spare_demand_user')
+                or self.env.user.has_group('workshop_management.group_workshop_manager')):
+            raise ValidationError('You do not have permission to create a Spare Part Demand.')
         for rec in self:
             if not rec.line_ids:
                 raise ValidationError("No spare parts defined.")
+            if rec.spare_demand_id:
+                raise ValidationError(
+                    "A Spare Part Demand has already been created for this diagnosis: %s"
+                    % rec.spare_demand_id.display_name
+                )
 
             demand = self.env["spare.part.demand"].create({
                 "vehicle_id": rec.vehicle_id.id,
@@ -100,6 +113,8 @@ class WorkshopDiagnosis(models.Model):
                 "diagnosis_id": rec.id,
                 "job_sheet_id": rec.job_sheet_id.id,
             })
+
+            rec.spare_demand_id = demand.id
 
             for line in rec.line_ids:
                 # FIX 2: pass price_unit from diagnosis line

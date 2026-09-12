@@ -1,15 +1,24 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_workshop_branch,workshop.branch,model_workshop_branch,base.group_user,1,1,1,1
-access_job_sheet,job.sheet,model_workshop_job_sheet,base.group_user,1,1,1,1
-access_job_checklist,job.checklist,model_job_checklist,base.group_user,1,1,1,1
-access_diagnosis,workshop.diagnosis,model_workshop_diagnosis,base.group_user,1,1,1,1
-access_diagnosis_line,workshop.diagnosis.line,model_workshop_diagnosis_line,base.group_user,1,1,1,1
-access_work_order,work.order,model_workshop_work_order,base.group_user,1,1,1,1
-access_work_order_line,work.order.line,model_workshop_work_order_line,base.group_user,1,1,1,1
-access_work_order_labor,work.order.labor,model_workshop_work_order_labor,base.group_user,1,1,1,1
-access_spare_demand,spare.demand,model_spare_part_demand,base.group_user,1,1,1,1
-access_spare_demand_line,spare.part.demand.line,model_spare_part_demand_line,base.group_user,1,1,1,1
-access_spare_part_allocation,spare.part.allocation,model_spare_part_allocation,base.group_user,1,1,1,1
-access_spare_part_allocation_line,spare.part.allocation.line,model_spare_part_allocation_line,base.group_user,1,1,1,1
+access_workshop_branch_user,workshop.branch user,model_workshop_branch,workshop_management.group_workshop_user,1,0,0,0
+access_workshop_branch_manager,workshop.branch manager,model_workshop_branch,workshop_management.group_workshop_manager,1,1,1,1
 
-access_workflow_automation,workflow.automation,model_workshop_workflow_automation,base.group_user,1,1,1,1
+access_job_sheet_user,job.sheet user,model_workshop_job_sheet,workshop_management.group_workshop_user,1,1,1,0
+access_job_checklist_user,job.checklist user,model_job_checklist,workshop_management.group_workshop_user,1,1,1,0
+
+access_diagnosis_technician,workshop.diagnosis technician,model_workshop_diagnosis,workshop_management.group_workshop_technician,1,1,1,0
+access_diagnosis_line_technician,workshop.diagnosis.line technician,model_workshop_diagnosis_line,workshop_management.group_workshop_technician,1,1,1,0
+
+access_work_order_technician,work.order technician,model_workshop_work_order,workshop_management.group_workshop_technician,1,1,1,0
+access_work_order_line_technician,work.order.line technician,model_workshop_work_order_line,workshop_management.group_workshop_technician,1,1,1,0
+access_work_order_labor_technician,work.order.labor technician,model_workshop_work_order_labor,workshop_management.group_workshop_technician,1,1,1,0
+
+access_spare_demand_user,spare.demand user,model_spare_part_demand,workshop_management.group_spare_demand_user,1,1,1,0
+access_spare_demand_line_user,spare.part.demand.line user,model_spare_part_demand_line,workshop_management.group_spare_demand_user,1,1,1,0
+access_spare_demand_approver,spare.demand approver,model_spare_part_demand,workshop_management.group_spare_demand_approver,1,1,0,0
+
+access_spare_allocation_user,spare.part.allocation user,model_spare_part_allocation,workshop_management.group_spare_allocation_user,1,1,1,0
+access_spare_allocation_line_user,spare.part.allocation.line user,model_spare_part_allocation_line,workshop_management.group_spare_allocation_user,1,1,1,0
+access_spare_allocation_manager,spare.part.allocation manager,model_spare_part_allocation,workshop_management.group_spare_allocation_manager,1,1,1,1
+access_spare_allocation_line_manager,spare.part.allocation.line manager,model_spare_part_allocation_line,workshop_management.group_spare_allocation_manager,1,1,1,1
+
+access_workflow_automation_manager,workflow.automation manager,model_workshop_workflow_automation,workshop_management.group_workshop_manager,1,1,1,1

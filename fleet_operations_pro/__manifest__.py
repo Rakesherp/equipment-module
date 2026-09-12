@@ -123,9 +123,9 @@ This module is standalone and does not depend on Odoo's base fleet module.
             'fleet_operations_pro/static/src/dashboard/fleet_dashboard.xml',
             'fleet_operations_pro/static/src/dashboard/fleet_dashboard.scss',
 
-            'fleet_operations_pro/static/src/dashboard/fleet_dashboard_cost_table.js',
-            'fleet_operations_pro/static/src/dashboard/fleet_dashboard_cost_table.xml',
-            'fleet_operations_pro/static/src/dashboard/fleet_dashboard_cost_table.scss',
+            # 'fleet_operations_pro/static/src/dashboard/fleet_dashboard_cost_table.js',
+            # 'fleet_operations_pro/static/src/dashboard/fleet_dashboard_cost_table.xml',
+            # 'fleet_operations_pro/static/src/dashboard/fleet_dashboard_cost_table.scss',
         ],
     },
 }
