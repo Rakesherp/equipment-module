@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================
+         Fleet Log Sheet - Additional Fields
+         ============================================================ -->
+
+    <record id="view_fleet_log_sheet_report_extension" model="ir.ui.view">
+        <field name="name">fleet.log.sheet.report.extension</field>
+        <field name="model">fleet.log.sheet</field>
+
+        <field name="arch" type="xml">
+            <list string="Fleet Log Sheets">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="vehicle_id"/>
+                <field name="project_id"/>
+                <field name="operator_id"/>
+                <field name="opening_odometer"/>
+                <field name="closing_odometer"/>
+                <field name="distance_travelled"/>
+                <field name="running_hours"/>
+                <field name="fuel_issued"/>
+                <field name="downtime_hours"/>
+                <field name="shift"/>
+                <field name="defect_code"/>
+                <field name="task_scs"/>
+                <field name="productivity"/>
+                <field name="remarks"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+</odoo>

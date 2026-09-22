@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fleet_workshop_report_wizard_form" model="ir.ui.view">
+        <field name="name">fleet.workshop.report.wizard.form</field>
+        <field name="model">fleet.workshop.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Fleet &amp; Workshop Reports">
+                <group>
+                    <group>
+                        <field name="report_type"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                    <group>
+                        <field name="vehicle_ids" widget="many2many_tags"/>
+                        <field name="project_ids" widget="many2many_tags"/>
+                    </group>
+                </group>
+
+                <separator string="Reports"/>
+                <div class="alert alert-info" role="alert">
+                    <strong>Customer report mapping:</strong>
+                    Actual Fuel Ltr/Hr is calculated from Fuel Issued / Running Hours.
+                    Fuel Limit Ltr/Hr is read from the vehicle configuration.
+                    Fields not available in the existing Fleet model are explicitly
+                    extended by this report module.
+                </div>
+
+                <footer>
+                    <button name="action_export"
+                            string="Export Excel"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel"
+                            special="cancel"
+                            class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_fleet_workshop_report_wizard" model="ir.actions.act_window">
+        <field name="name">Fleet &amp; Workshop Reports</field>
+        <field name="res_model">fleet.workshop.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_fleet_workshop_reports"
+              name="Fleet &amp; Workshop Reports"
+              parent="fleet_operations_pro.menu_fleet_root"
+              action="action_fleet_workshop_report_wizard"
+              sequence="90"/>
+</odoo>

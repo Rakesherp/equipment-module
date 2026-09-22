@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_fleet_vehicle_form_report_extension" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.report.extension</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet_operations_pro.view_fleet_vehicle_form"/>
+
+        <field name="arch" type="xml">
+
+            <xpath expr="//field[@name='fuel_tank_capacity']" position="after">
+                <field name="fuel_limit_ltr_hr"/>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>
