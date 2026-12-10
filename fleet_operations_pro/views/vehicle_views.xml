@@ -164,6 +164,7 @@
                     <group>
                         <group name="fuel_info" string="Fuel Information">
                             <field name="fuel_tank_capacity"/>
+                            <field name="target_km_per_litre"/>
                             <field name="current_fuel_level"/>
                             <field name="fuel_percentage" widget="percentpie"/>
                             <field name="average_fuel_efficiency"/>

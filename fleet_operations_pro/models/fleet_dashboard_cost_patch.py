@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 
-from odoo import api, models
+from datetime import timedelta
+
+from odoo import api, fields, models
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -10,12 +12,16 @@ class FleetDashboardCostPatch(models.Model):
     _inherit = 'fleet.dashboard'
 
     @api.model
-    def get_vehicle_cost_table_data(self, limit=10):
+    def get_vehicle_cost_table_data(self, limit=10, project_id=False):
         """Return aggregated vehicle cost data for the dashboard table."""
         try:
             limit = max(1, min(int(limit or 10), 100))
+            today = fields.Date.today()
             rows = self.env['fleet.vehicle.cost.report'].get_vehicle_cost_summary(
-                limit=limit
+                limit=limit,
+                date_from=today - timedelta(days=29),
+                date_to=today,
+                project_id=int(project_id) if project_id else None,
             )
 
             currency = self.env.company.currency_id

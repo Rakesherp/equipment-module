@@ -139,22 +139,17 @@ class FleetMaintenance(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         maintenances = super().create(vals_list)
-        for m in maintenances:
-            if m.state == 'in_progress' and m.vehicle_id:
-                m.vehicle_id.write({'state': 'in_maintenance'})
+        maintenances.vehicle_id._refresh_operational_state()
         return maintenances
 
     def write(self, vals):
         result = super().write(vals)
         if 'state' in vals:
             for m in self:
-                if vals['state'] == 'in_progress':
-                    m.vehicle_id.write({'state': 'in_maintenance'})
-                elif vals['state'] == 'completed':
-                    if m.vehicle_id.state == 'in_maintenance':
-                        m.vehicle_id.write({'state': 'available'})
-                    if not m.completion_date:
-                        m.write({'completion_date': fields.Date.today()})
+                if m.vehicle_id:
+                    m.vehicle_id._refresh_operational_state()
+                if vals['state'] == 'completed' and not m.completion_date:
+                    m.write({'completion_date': fields.Date.today()})
         if 'odometer' in vals or 'date' in vals:
             for m in self:
                 if not m.vehicle_id.odometer_date or m.date >= m.vehicle_id.odometer_date:
@@ -219,6 +214,9 @@ class FleetMaintenance(models.Model):
 
         self.write({'state': 'completed', 'completion_date': fields.Date.today()})
         self._update_maintenance_schedule_after_completion()
+        self._sync_linked_job_sheets()
+        if self.vehicle_id:
+            self.vehicle_id._refresh_operational_state()
 
         # Auto-post journal if configured
         if self.project_id:
@@ -234,8 +232,35 @@ class FleetMaintenance(models.Model):
         if self.state == 'completed':
             raise ValidationError(_('Cannot cancel completed maintenance!'))
         self.write({'state': 'cancelled'})
-        if self.vehicle_id.state == 'in_maintenance':
-            self.vehicle_id.write({'state': 'available'})
+        if self.vehicle_id:
+            self.vehicle_id._refresh_operational_state()
+
+    def _sync_linked_job_sheets(self):
+        """Close the workshop job when its fleet maintenance is completed."""
+        self.ensure_one()
+        if self.env.context.get('skip_job_sync'):
+            return
+        JobSheet = self.env.get('workshop.job.sheet')
+        if JobSheet is None:
+            return
+        jobs = JobSheet.search([
+            ('maintenance_id', '=', self.id),
+            ('state', '!=', 'done'),
+        ])
+        for job in jobs:
+            try:
+                job.sudo().with_context(skip_maintenance_sync=True).action_done()
+            except ValidationError as error:
+                self.message_post(body=_(
+                    'Workshop job %s is still open: %s',
+                    job.display_name,
+                    error,
+                ))
+            else:
+                self.message_post(body=_(
+                    'Workshop job %s was completed with this maintenance.',
+                    job.display_name,
+                ))
 
     # ─────────────────────────────────────────────
     # JOURNAL POSTING — Maintenance Expense

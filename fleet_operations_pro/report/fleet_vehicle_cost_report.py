@@ -77,7 +77,52 @@ class FleetVehicleCostReport(models.Model):
     # SQL VIEW
     # ─────────────────────────────────────────────
 
+    def _workshop_tables_ready(self):
+        """Workshop is installed after this module, so its tables may be absent."""
+        self.env.cr.execute(
+            """
+            SELECT to_regclass('workshop_work_order') IS NOT NULL
+               AND to_regclass('workshop_work_order_line') IS NOT NULL
+            """
+        )
+        return bool(self.env.cr.fetchone()[0])
+
+    def _wo_costs_subquery(self, include_workshop):
+        if not include_workshop:
+            # Same column types as the real aggregate, zero rows.
+            return """
+                SELECT
+                    NULL::integer          AS vehicle_id,
+                    NULL::date             AS date,
+                    NULL::double precision AS wo_spare_parts_cost,
+                    NULL::bigint           AS wo_count
+                WHERE FALSE
+            """
+        return """
+            SELECT
+                wo.vehicle_id                              AS vehicle_id,
+                DATE(COALESCE(wo.start_date, NOW()))       AS date,
+                SUM(COALESCE(wol.subtotal, 0))             AS wo_spare_parts_cost,
+                COUNT(DISTINCT wo.id)                      AS wo_count
+            FROM workshop_work_order wo
+            LEFT JOIN workshop_work_order_line wol ON wol.work_order_id = wo.id
+            WHERE wo.vehicle_id IS NOT NULL
+              AND wo.state NOT IN ('cancel')
+            GROUP BY wo.vehicle_id, DATE(COALESCE(wo.start_date, NOW()))
+        """
+
     def init(self):
+        self._create_cost_report_view()
+
+    def _create_cost_report_view(self, include_workshop=None):
+        """Build the report view.
+
+        ``include_workshop=False`` is used while uninstalling Workshop, before
+        its tables are dropped. A view that still references those tables is
+        removed by PostgreSQL CASCADE and the report disappears.
+        """
+        if include_workshop is None:
+            include_workshop = self._workshop_tables_ready()
         tools.drop_view_if_exists(self.env.cr, 'fleet_vehicle_cost_report')
         self.env.cr.execute("""
             CREATE OR REPLACE VIEW fleet_vehicle_cost_report AS (
@@ -85,19 +130,11 @@ class FleetVehicleCostReport(models.Model):
             /* ──────────────────────────────────────────────────────────────
                CTE 1: Work Order Spare Parts
                Source: workshop.work.order joined with workshop.work.order.line
-               Aggregated per vehicle per date (work order start date)
+               Aggregated per vehicle per date (work order start date).
+               Empty until Workshop Equipment Management is installed.
             ────────────────────────────────────────────────────────────── */
             WITH wo_costs AS (
-                SELECT
-                    wo.vehicle_id                              AS vehicle_id,
-                    DATE(COALESCE(wo.start_date, NOW()))       AS date,
-                    SUM(COALESCE(wol.subtotal, 0))             AS wo_spare_parts_cost,
-                    COUNT(DISTINCT wo.id)                      AS wo_count
-                FROM workshop_work_order wo
-                LEFT JOIN workshop_work_order_line wol ON wol.work_order_id = wo.id
-                WHERE wo.vehicle_id IS NOT NULL
-                  AND wo.state NOT IN ('cancel')
-                GROUP BY wo.vehicle_id, DATE(COALESCE(wo.start_date, NOW()))
+                {wo_costs}
             ),
 
             /* ──────────────────────────────────────────────────────────────
@@ -224,18 +261,27 @@ class FleetVehicleCostReport(models.Model):
             LEFT JOIN log_costs   lc ON lc.vehicle_id = ds.vehicle_id AND lc.date = ds.date
             LEFT JOIN fuel_costs  fc ON fc.vehicle_id = ds.vehicle_id AND fc.date = ds.date
         )
-        """)
+        """.format(wo_costs=self._wo_costs_subquery(include_workshop)))
 
     # ─────────────────────────────────────────────
     # DASHBOARD HELPER — called from fleet.dashboard
     # ─────────────────────────────────────────────
 
     @api.model
-    def get_vehicle_cost_summary(self, limit=10):
+    def get_vehicle_cost_summary(self, limit=10, date_from=None, date_to=None, project_id=None):
         """
         Return aggregated cost summary per vehicle for the dashboard table.
         Returns a list of dicts sorted by total_cost desc.
         """
+        where = ["v.company_id = %s"]
+        params = [self.env.company.id]
+        if date_from and date_to:
+            where.append("r.date >= %s AND r.date <= %s")
+            params.extend([date_from, date_to])
+        if project_id:
+            where.append("v.project_id = %s")
+            params.append(project_id)
+        params.append(limit)
         self.env.cr.execute("""
             SELECT
                 v.id            AS vehicle_id,
@@ -257,9 +303,9 @@ class FleetVehicleCostReport(models.Model):
             FROM fleet_vehicle_cost_report r
             JOIN fleet_vehicle v ON v.id = r.vehicle_id
             LEFT JOIN fleet_vehicle_category vc ON vc.id = v.category_id
-            WHERE v.company_id = %s
+            WHERE """ + " AND ".join(where) + """
             GROUP BY v.id, v.name, v.license_plate, vc.name
             ORDER BY total_cost DESC
             LIMIT %s
-        """, [self.env.company.id, limit])
+        """, params)
         return self.env.cr.dictfetchall()

@@ -15,6 +15,7 @@ export class FleetDashboard extends Component {
             loading: true,
             lastUpdated: null,
             activeTab: "overview",
+            projectId: false,
         });
 
         // Vehicle cost table state is part of the main dashboard component.
@@ -43,7 +44,7 @@ export class FleetDashboard extends Component {
             const data = await this.orm.call(
                 "fleet.dashboard",
                 "get_dashboard_data",
-                []
+                [this.state.projectId || false]
             );
 
             this.processDashboardData(data);
@@ -165,7 +166,7 @@ export class FleetDashboard extends Component {
                 "fleet.dashboard",
                 "get_vehicle_cost_table_data",
                 [],
-                { limit: 15 }
+                { limit: 15, project_id: this.state.projectId || false }
             );
 
             this.costTableState.rows = Array.isArray(rows) ? rows : [];
@@ -218,6 +219,42 @@ export class FleetDashboard extends Component {
                 { minimumFractionDigits: 2, maximumFractionDigits: 2 }
             )}`;
         }
+    }
+
+    onProjectChange(ev) {
+        const value = ev.target.value;
+        this.state.projectId = value ? parseInt(value, 10) : false;
+        this.refresh();
+    }
+
+    openDrill(key) {
+        const drill = this.state.data?.drill?.[key];
+        if (!drill?.model) {
+            return;
+        }
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            name: drill.name || "Fleet",
+            res_model: drill.model,
+            views: [[false, "list"], [false, "form"]],
+            domain: drill.domain || [],
+        });
+    }
+
+    onDrillClick(ev) {
+        this.openDrill(ev.currentTarget.dataset.drill);
+    }
+
+    openRecord(model, resId) {
+        if (!model || !resId) {
+            return;
+        }
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: model,
+            res_id: resId,
+            views: [[false, "form"]],
+        });
     }
 
     openVehicleCostReport() {

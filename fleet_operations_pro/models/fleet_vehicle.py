@@ -47,6 +47,12 @@ class FleetVehicle(models.Model):
     engine_type = fields.Char(string='Engine Type')
     fuel_type_id = fields.Many2one('fleet.fuel.type', string='Fuel Type', tracking=True)
     fuel_tank_capacity = fields.Float(string='Fuel Tank Capacity (L)', tracking=True)
+    target_km_per_litre = fields.Float(
+        string='Target Fuel Efficiency (km/L)',
+        digits=(10, 2),
+        tracking=True,
+        help='Fills below this km per litre are flagged on the fleet dashboard.',
+    )
     current_fuel_level = fields.Float(
         string='Current Fuel Level (L)', compute='_compute_current_fuel_level', store=True,
     )
@@ -491,6 +497,34 @@ class FleetVehicle(models.Model):
     # ─────────────────────────────────────────────
     # EXISTING ACTIONS
     # ─────────────────────────────────────────────
+
+    def _refresh_operational_state(self):
+        """Mark the vehicle in maintenance while a job or maintenance order is open."""
+        JobSheet = self.env.get('workshop.job.sheet')
+        Maintenance = self.env['fleet.maintenance']
+        locked = ('out_of_service', 'sold', 'disposed')
+        for vehicle in self:
+            if vehicle.state in locked:
+                continue
+            open_maintenance = Maintenance.search_count([
+                ('vehicle_id', '=', vehicle.id),
+                '|',
+                ('state', '=', 'in_progress'),
+                '&',
+                ('state', '=', 'scheduled'),
+                ('date', '<=', fields.Date.today()),
+            ])
+            open_jobs = 0
+            if JobSheet is not None:
+                open_jobs = JobSheet.search_count([
+                    ('vehicle_id', '=', vehicle.id),
+                    ('state', '!=', 'done'),
+                ])
+            if open_maintenance or open_jobs:
+                if vehicle.state != 'in_maintenance':
+                    vehicle.state = 'in_maintenance'
+            elif vehicle.state == 'in_maintenance':
+                vehicle.state = 'available'
 
     def action_update_odometer(self):
         """Action to update odometer reading."""

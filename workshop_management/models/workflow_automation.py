@@ -98,6 +98,7 @@ class WorkshopWorkflowAutomation(models.TransientModel):
                 f"Job Sheet: {js.name}  |  Vehicle: {js.vehicle_id.name}",
                 f"",
                 f"Steps that will run:",
+                f"  1. Diagnosis, demand and allocation are advanced when the root cause and parts are already filled in.",
                 f"  4b. Stock Consume: {len(allocs)} allocation(s) → Issue + Stock Picking",
                 f"  4c. Journal Post:  {len(allocs)} allocation(s) → Dr Spare Expense / Cr Stock Interim",
                 f"  4a. Work Orders:   {len(wos)} work order(s) → Complete + odometer writeback",
@@ -106,6 +107,67 @@ class WorkshopWorkflowAutomation(models.TransientModel):
             if rec.already_done:
                 lines.append(f"\n⚠️  Job Sheet is already Done. Re-running may skip some steps.")
             rec.summary = '\n'.join(lines)
+
+    def _advance_upstream(self, job_sheet, results, errors):
+        """Confirm and approve work that is already filled in, then raise parts."""
+        if job_sheet.state == 'draft' and job_sheet.diagnosis_ids:
+            job_sheet.state = 'diagnosis'
+
+        for diagnosis in job_sheet.diagnosis_ids.filtered(lambda item: item.state != 'rejected'):
+            try:
+                if diagnosis.state == 'draft':
+                    if not diagnosis.root_cause:
+                        errors.append(
+                            f'⚠️ Diagnosis {diagnosis.name} needs a root cause before it can be confirmed.'
+                        )
+                        continue
+                    diagnosis.action_confirm()
+                    results.append(f'✅ Diagnosis confirmed: {diagnosis.name}')
+                if diagnosis.state == 'confirmed':
+                    diagnosis.action_approve()
+                    results.append(f'✅ Diagnosis approved: {diagnosis.name}')
+                if diagnosis.state == 'approved' and not diagnosis.spare_demand_id:
+                    if not diagnosis.line_ids:
+                        errors.append(
+                            f'⚠️ Diagnosis {diagnosis.name} has no parts, so no spare demand was created.'
+                        )
+                    else:
+                        diagnosis.action_create_spare_demand()
+                        results.append(f'✅ Spare demand created from {diagnosis.name}')
+            except (ValidationError, UserError) as error:
+                errors.append(f'⚠️ Diagnosis [{diagnosis.name}]: {str(error)[:120]}')
+
+        if not job_sheet.diagnosis_ids:
+            errors.append('⚠️ Create a diagnosis and enter the root cause before the workflow can continue.')
+
+        if job_sheet.state == 'diagnosis' and job_sheet.diagnosis_ids.filtered(
+            lambda item: item.state == 'approved'
+        ):
+            try:
+                job_sheet.action_approve()
+                results.append(f'✅ Job sheet approved: {job_sheet.name}')
+            except (ValidationError, UserError) as error:
+                errors.append(f'⚠️ Job sheet not approved: {str(error)[:120]}')
+
+        demands = self.env['spare.part.demand'].search([
+            ('job_sheet_id', '=', job_sheet.id),
+            ('state', '!=', 'cancel'),
+        ])
+        for demand in demands:
+            try:
+                if demand.state == 'draft':
+                    demand.action_approve()
+                    results.append(f'✅ Demand approved: {demand.name}')
+                if demand.state == 'approved':
+                    existing = self.env['spare.part.allocation'].search([
+                        ('demand_id', '=', demand.id),
+                        ('state', '!=', 'cancel'),
+                    ], limit=1)
+                    if not existing:
+                        demand.action_create_allocation()
+                        results.append(f'✅ Allocation created from {demand.name}')
+            except (ValidationError, UserError) as error:
+                errors.append(f'⚠️ Demand [{demand.name}]: {str(error)[:120]}')
 
     def action_run_workflow(self):
         """
@@ -121,6 +183,7 @@ class WorkshopWorkflowAutomation(models.TransientModel):
         errors = []
 
         _logger.info('=== Full Workflow Automation START: %s ===', js.name)
+        self._advance_upstream(js, results, errors)
 
         # ── Step 4b: Stock Consumption ────────────────────────────────────────
         if not self.skip_stock:
@@ -151,6 +214,17 @@ class WorkshopWorkflowAutomation(models.TransientModel):
                     _logger.error(msg)
         else:
             results.append('⏭ Stock Consumption: skipped by user')
+
+        issued_demands = self.env['spare.part.demand'].search([
+            ('job_sheet_id', '=', js.id),
+            ('state', '=', 'approved'),
+        ])
+        for demand in issued_demands:
+            try:
+                demand.action_issue()
+                results.append(f'✅ Demand issued: {demand.name}')
+            except (ValidationError, UserError) as error:
+                errors.append(f'⚠️ Demand not issued [{demand.name}]: {str(error)[:120]}')
 
         # ── Step 4c: Journal Posting ──────────────────────────────────────────
         if not self.skip_journal:

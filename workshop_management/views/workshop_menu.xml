@@ -7,6 +7,7 @@
     <menuitem id="menu_workshop_root"
               name="Workshop Management"
               web_icon="workshop_management,static/description/icon.png"
+              groups="workshop_management.group_workshop_user,workshop_management.group_spare_demand_user,workshop_management.group_spare_allocation_user"
               sequence="55"/>
 
     <!-- ============================================================ -->
@@ -15,24 +16,28 @@
     <menuitem id="menu_workshop_operations_root"
               name="Operations"
               parent="menu_workshop_root"
+              groups="workshop_management.group_workshop_user"
               sequence="10"/>
 
     <menuitem id="menu_job_sheet"
               name="Job Sheets"
               parent="menu_workshop_operations_root"
               action="action_job_sheet"
+              groups="workshop_management.group_workshop_user"
               sequence="1"/>
 
     <menuitem id="menu_workshop_diagnosis"
               name="Diagnosis Orders"
               parent="menu_workshop_operations_root"
               action="action_workshop_diagnosis"
+              groups="workshop_management.group_workshop_user"
               sequence="2"/>
 
     <menuitem id="menu_work_order"
               name="Work Orders"
               parent="menu_workshop_operations_root"
               action="action_work_order"
+              groups="workshop_management.group_workshop_user"
               sequence="3"/>
 
     <!-- ============================================================ -->
@@ -41,18 +46,21 @@
     <menuitem id="menu_spare_parts_root"
               name="Spare Parts"
               parent="menu_workshop_root"
+              groups="workshop_management.group_spare_demand_user,workshop_management.group_spare_allocation_user"
               sequence="30"/>
 
     <menuitem id="menu_spare_demand"
               name="Demand"
               parent="menu_spare_parts_root"
               action="action_spare_part_demand"
+              groups="workshop_management.group_spare_demand_user"
               sequence="1"/>
 
     <menuitem id="menu_spare_allocation"
               name="Allocation"
               parent="menu_spare_parts_root"
               action="action_spare_part_allocation"
+              groups="workshop_management.group_spare_allocation_user"
               sequence="2"/>
 
     <!-- ============================================================ -->
@@ -61,12 +69,14 @@
     <menuitem id="menu_workshop_config_root"
               name="Configuration"
               parent="menu_workshop_root"
+              groups="workshop_management.group_workshop_manager"
               sequence="100"/>
 
     <menuitem id="menu_workshop_branch"
               name="Workshops"
               parent="menu_workshop_config_root"
               action="action_workshop_branch"
+              groups="workshop_management.group_workshop_manager"
               sequence="1"/>
 
 </odoo>

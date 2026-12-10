@@ -9,5 +9,6 @@
               name="Dashboard"
               parent="menu_workshop_root"
               action="action_workshop_dashboard"
+              groups="workshop_management.group_workshop_user"
               sequence="1"/>
 </odoo>

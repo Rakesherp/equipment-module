@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Fleet Operations Pro',
-    'version': '18.0.0.0.1',
+    'version': '18.0.0.0.3',
     'category': 'Operations/Fleet',
     'summary': 'Comprehensive Fleet Management System with Maintenance, and Analytics',
     'description':  """

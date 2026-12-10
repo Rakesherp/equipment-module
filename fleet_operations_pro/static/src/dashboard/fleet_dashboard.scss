@@ -625,6 +625,10 @@ $gray-900: #0f172a;  // Almost black for high contrast text
         white-space: nowrap;
     }
 
+    .o_dashboard_click {
+        cursor: pointer;
+    }
+
     .o_fleet_maintenance_alert {
         .list-group-item {
             transition: background-color 0.15s ease-in-out;

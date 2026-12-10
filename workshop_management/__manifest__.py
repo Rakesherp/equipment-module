@@ -1,6 +1,6 @@
 {
     "name": "Workshop Equipment Management",
-    "version": "1.1",
+    "version": "1.4",
     "depends": ["base", "stock", "mail", "project", "hr",
                 "fleet_operations_pro", "product", "account"],
     "author": "Custom",
@@ -17,6 +17,7 @@
         "views/workshop_diagnosis_views.xml",
         "views/spare_part_demand_views.xml",
         "views/spare_part_allocation_views.xml",
+        "views/fleet_vehicle_views.xml",
         "views/workshop_menu.xml",
 'views/workshop_dashboard_views.xml',
         # NEW: Work Order PDF report
@@ -25,6 +26,8 @@
     ],
     'images': ['static/description/icon.png'],
     'license': 'OPL-1',
+    'post_init_hook': 'post_init_hook',
+    'uninstall_hook': 'uninstall_hook',
     'installable': True,
     'application': True,
      'assets': {'web.assets_backend': ['workshop_management/static/src/dashboard/workshop_dashboard.js',

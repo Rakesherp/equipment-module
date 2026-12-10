@@ -54,7 +54,7 @@ class WorkshopDiagnosis(models.Model):
             "type": "ir.actions.act_window",
             "name": "Spare Part Demands",
             "res_model": "spare.part.demand",
-            "view_mode": "list,form",          # FIXED: was "tree,form"
+            "view_mode": "kanban,list,form",
             "domain": [("diagnosis_id", "=", self.id)],
             "context": {"default_diagnosis_id": self.id},
         }

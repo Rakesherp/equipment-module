@@ -380,8 +380,12 @@ class FleetMaintenanceSchedule(models.Model):
         if existing:
             return existing
 
-        # Fallback for installations with the current required workshop_id.
-        workshop = self.env['workshop.branch'].search([], limit=1)
+        vehicle = maintenance.vehicle_id
+        workshop = vehicle.workshop_id if 'workshop_id' in vehicle._fields else False
+        used_fallback = False
+        if not workshop:
+            workshop = self.env['workshop.branch'].search([], limit=1)
+            used_fallback = bool(workshop)
         if not workshop:
             maintenance.message_post(
                 body=_(
@@ -407,6 +411,12 @@ class FleetMaintenanceSchedule(models.Model):
                 'Job Sheet created from Fleet Maintenance <b>%s</b> (%s meter).'
             ) % (maintenance.display_name, meter_label)
         )
+        if used_fallback:
+            maintenance.message_post(body=_(
+                'Job sheet %s used workshop "%s" because the vehicle has no home workshop.',
+                job.display_name,
+                workshop.display_name,
+            ))
         return job
 
     def action_create_maintenance(self):

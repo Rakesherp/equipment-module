@@ -133,12 +133,23 @@ class WorkshopJobSheet(models.Model):
             if vals.get('maintenance_id') or vals.get('schedule_id'):
                 if vals.get('entry_type', 'general') == 'general':
                     vals['entry_type'] = 'preventive'
+            if not vals.get('workshop_id') and vals.get('vehicle_id'):
+                vehicle = self.env['fleet.vehicle'].browse(vals['vehicle_id'])
+                if vehicle.workshop_id:
+                    vals['workshop_id'] = vehicle.workshop_id.id
             if vals.get('name', 'New') == 'New':
                 vals['name'] = (
                     self.env['ir.sequence'].next_by_code('workshop.job.sheet')
                     or 'JOB'
                 )
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        records.mapped('vehicle_id')._refresh_operational_state()
+        return records
+
+    @api.onchange('vehicle_id')
+    def _onchange_vehicle_workshop(self):
+        if self.vehicle_id.workshop_id:
+            self.workshop_id = self.vehicle_id.workshop_id
 
     @api.constrains('vehicle_id', 'maintenance_id', 'schedule_id')
     def _check_maintenance_links(self):
@@ -183,7 +194,7 @@ class WorkshopJobSheet(models.Model):
             'name': _('Diagnosis'),
             'type': 'ir.actions.act_window',
             'res_model': 'workshop.diagnosis',
-            'view_mode': 'list,form',
+            'view_mode': 'kanban,list,form',
             'domain': [('job_sheet_id', '=', self.id)],
         }
 
@@ -192,9 +203,17 @@ class WorkshopJobSheet(models.Model):
             'name': _('Work Orders'),
             'type': 'ir.actions.act_window',
             'res_model': 'workshop.work.order',
-            'view_mode': 'list,form',
+            'view_mode': 'kanban,list,form',
             'domain': [('job_sheet_id', '=', self.id)],
         }
+
+    def _require_approved_diagnosis(self):
+        self.ensure_one()
+        if not self.diagnosis_ids.filtered(lambda diagnosis: diagnosis.state == 'approved'):
+            raise ValidationError(_(
+                'Approve the diagnosis before moving job sheet %s forward.',
+                self.name,
+            ))
 
     def action_approve(self):
         if not self.env.user.has_group('workshop_management.group_workshop_manager'):
@@ -202,6 +221,7 @@ class WorkshopJobSheet(models.Model):
         for rec in self:
             if rec.state != 'diagnosis':
                 raise ValidationError(_('Only diagnosis-stage job sheets can be approved.'))
+            rec._require_approved_diagnosis()
             rec.state = 'approved'
 
     def action_done(self):
@@ -213,14 +233,22 @@ class WorkshopJobSheet(models.Model):
         for rec in self:
             if rec.state != 'approved':
                 raise ValidationError(_('Only approved Job Sheets can be completed.'))
+            rec._require_approved_diagnosis()
 
-            open_wos = rec.work_order_ids.filtered(
-                lambda wo: wo.state not in ('done', 'cancel')
+            done_orders = rec.work_order_ids.filtered(lambda order: order.state == 'done')
+            if not done_orders:
+                raise ValidationError(_(
+                    'Complete a work order before completing job sheet %s.',
+                    rec.name,
+                ))
+            open_orders = rec.work_order_ids.filtered(
+                lambda order: order.state not in ('done', 'cancel')
             )
-            if open_wos:
-                raise ValidationError(
-                    _('Complete or cancel all Work Orders before completing the Job Sheet.')
-                )
+            if open_orders:
+                raise ValidationError(_(
+                    'Complete or cancel every open work order before completing the job sheet. Still open: %s',
+                    ', '.join(open_orders.mapped('display_name')),
+                ))
 
             if rec.current_odometer:
                 if rec.current_odometer > (rec.vehicle_id.odometer or 0):
@@ -233,21 +261,31 @@ class WorkshopJobSheet(models.Model):
                     rec.maintenance_id.write({'odometer': rec.current_odometer})
 
             rec.state = 'done'
-
-            if rec.maintenance_id:
-                rec.message_post(
-                    body=_(
-                        'Workshop Job Sheet completed. Fleet Maintenance <b>%s</b> remains open '
-                        'until the maintenance transaction is marked Completed.'
-                    ) % rec.maintenance_id.display_name
-                )
+            maintenance = rec.maintenance_id
+            if (
+                maintenance
+                and maintenance.state in ('scheduled', 'in_progress')
+                and not self.env.context.get('skip_maintenance_sync')
+            ):
+                maintenance.sudo().with_context(
+                    skip_job_sync=True
+                ).action_complete_maintenance()
+                rec.message_post(body=_(
+                    'Workshop job completed. Fleet maintenance %s was completed and its schedule was moved forward.',
+                    maintenance.display_name,
+                ))
+            elif maintenance:
+                rec.message_post(body=_(
+                    'Workshop job completed. Linked fleet maintenance %s is already %s.',
+                    maintenance.display_name,
+                    maintenance.state,
+                ))
             else:
-                rec.message_post(
-                    body=_(
-                        'Direct Workshop Job Sheet completed. No Fleet Maintenance transaction '
-                        'was linked to this job.'
-                    )
-                )
+                rec.message_post(body=_(
+                    'Workshop job completed. No fleet maintenance order was linked to this job.'
+                ))
+            if rec.vehicle_id:
+                rec.vehicle_id._refresh_operational_state()
 
 
 # ─────────────────────────────────────────────

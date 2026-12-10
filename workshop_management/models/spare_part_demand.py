@@ -91,7 +91,7 @@ class SparePartDemand(models.Model):
             'type': 'ir.actions.act_window',
             'name': 'Spare Part Allocations',
             'res_model': 'spare.part.allocation',
-            'view_mode': 'list,form',
+            'view_mode': 'kanban,list,form',
             'domain': [('demand_id', '=', self.id)],
             'context': {'default_demand_id': self.id},
         }
@@ -104,7 +104,16 @@ class SparePartDemand(models.Model):
             raise ValidationError(_('You do not have permission to create a Spare Part Allocation.'))
         if self.state != 'approved':
             raise ValidationError(_('Only approved Spare Part Demands can create an allocation.'))
-        warehouse = self.env['stock.warehouse'].search([], limit=1)
+        workshop = self.workshop_id
+        if not workshop:
+            raise ValidationError(_('Set the workshop on this demand before creating an allocation.'))
+        warehouse = workshop.warehouse_id
+        if not warehouse:
+            raise ValidationError(_(
+                'Workshop "%(workshop)s" has no warehouse. Set it under '
+                'Workshop Management → Configuration → Workshops.',
+                workshop=workshop.display_name,
+            ))
         allocation = self.env['spare.part.allocation'].create({
             'demand_id': self.id,
             'job_sheet_id': self.job_sheet_id.id,

@@ -15,7 +15,7 @@ class FleetDashboard(models.Model):
     _description = 'Fleet Dashboard'
 
     @api.model
-    def get_dashboard_data(self):
+    def get_dashboard_data(self, project_id=False):
         """Return live Fleet Dashboard KPIs, charts and alerts.
 
         The dashboard intentionally uses real records only.  No mock/random
@@ -28,14 +28,25 @@ class FleetDashboard(models.Model):
             period_end = today
             ninety_days_ahead = today + timedelta(days=90)
             thirty_days_ahead = today + timedelta(days=30)
+            project_id = int(project_id) if project_id else False
 
             # -----------------------------------------------------------------
             # VEHICLES
             # -----------------------------------------------------------------
-            vehicles = self.env['fleet.vehicle'].search([
+            vehicle_domain = [
                 ('company_id', '=', company.id),
                 ('active', '=', True),
-            ])
+            ]
+            project_vehicles = self.env['fleet.vehicle'].search(
+                vehicle_domain + [('project_id', '!=', False)]
+            )
+            projects = [{
+                'id': project.id,
+                'name': project.display_name,
+            } for project in project_vehicles.project_id.sorted(key=lambda project: project.name or '')]
+            if project_id:
+                vehicle_domain.append(('project_id', '=', project_id))
+            vehicles = self.env['fleet.vehicle'].search(vehicle_domain)
             total_vehicles = len(vehicles)
             available_vehicles = len(vehicles.filtered(
                 lambda v: v.state == 'available'
@@ -59,14 +70,17 @@ class FleetDashboard(models.Model):
             # -----------------------------------------------------------------
             # RENTALS
             # -----------------------------------------------------------------
-            rentals = self.env['fleet.rental.contract'].search([
+            rental_domain = [
                 ('company_id', '=', company.id),
-            ])
-            active_rentals = rentals.filtered(lambda r: r.state == 'active')
-            rental_revenue = sum(
-                rentals.filtered(lambda r: r.state in ('active', 'completed'))
-                .mapped('total_rental_amount')
-            )
+                ('state', 'in', ('active', 'completed')),
+                ('start_date', '<=', period_end),
+                ('end_date', '>=', period_start),
+            ]
+            if project_id:
+                rental_domain.append(('project_id', '=', project_id))
+            rentals = self.env['fleet.rental.contract'].search(rental_domain)
+            active_rentals = rentals.filtered(lambda contract: contract.state == 'active')
+            rental_revenue = self._revenue_in_period(rentals, period_start, period_end)
 
             # -----------------------------------------------------------------
             # COSTS - 30 DAY WINDOW
@@ -75,11 +89,13 @@ class FleetDashboard(models.Model):
             # Fuel is tracked separately and is not automatically copied into
             # fleet.cost.record, therefore it is added to operating cost.
             # -----------------------------------------------------------------
-            cost_records = self.env['fleet.cost.record'].search([
+            cost_domain = [
                 ('company_id', '=', company.id),
                 ('date', '>=', period_start),
                 ('date', '<=', period_end),
-            ])
+                ('vehicle_id', 'in', vehicles.ids),
+            ]
+            cost_records = self.env['fleet.cost.record'].search(cost_domain)
             other_costs = sum(cost_records.mapped('amount'))
 
             cost_by_category = {}
@@ -92,6 +108,7 @@ class FleetDashboard(models.Model):
             # -----------------------------------------------------------------
             fuel_logs = self.env['fleet.fuel.log'].search([
                 ('company_id', '=', company.id),
+                ('vehicle_id', 'in', vehicles.ids),
                 ('date', '>=', period_start),
                 ('date', '<=', period_end),
             ])
@@ -119,6 +136,7 @@ class FleetDashboard(models.Model):
             # Trips are used only when there are no usable log sheets at all.
             # -----------------------------------------------------------------
             log_sheets = self.env['fleet.log.sheet'].search([
+                ('vehicle_id', 'in', vehicles.ids),
                 ('date', '>=', period_start),
                 ('date', '<=', period_end),
                 ('state', 'in', ('confirmed', 'done')),
@@ -133,6 +151,7 @@ class FleetDashboard(models.Model):
             else:
                 trips = self.env['fleet.trip'].search([
                     ('company_id', '=', company.id),
+                    ('vehicle_id', 'in', vehicles.ids),
                     ('date', '>=', period_start),
                     ('date', '<=', period_end),
                 ])
@@ -157,6 +176,7 @@ class FleetDashboard(models.Model):
             # -----------------------------------------------------------------
             maintenances = self.env['fleet.maintenance'].search([
                 ('company_id', '=', company.id),
+                ('vehicle_id', 'in', vehicles.ids),
                 ('date', '>=', period_start),
                 ('date', '<=', period_end),
             ])
@@ -166,53 +186,51 @@ class FleetDashboard(models.Model):
             )
             open_maintenance = self.env['fleet.maintenance'].search([
                 ('company_id', '=', company.id),
+                ('vehicle_id', 'in', vehicles.ids),
                 ('state', 'in', ('scheduled', 'in_progress')),
             ])
 
-            schedules = self.env['fleet.maintenance.schedule'].search([
+            schedule_domain = [
                 ('company_id', '=', company.id),
                 ('active', '=', True),
-            ])
-            overdue_schedules = schedules.filtered(lambda s: s.is_overdue)
-            due_30_schedules = schedules.filtered(
-                lambda s: (
-                    (s.schedule_by_time and s.next_maintenance_date
-                     and today <= s.next_maintenance_date <= thirty_days_ahead)
-                    or
-                    (s.schedule_by_odometer and s.next_maintenance_odometer
-                     and s.current_vehicle_odometer >= s.next_maintenance_odometer)
-                )
+            ]
+            if project_id:
+                schedule_domain.extend([
+                    '|',
+                    ('vehicle_id', 'in', vehicles.ids),
+                    ('apply_to_all_vehicles', '=', True),
+                ])
+            schedules = self.env['fleet.maintenance.schedule'].search(schedule_domain)
+            overdue_schedules = schedules.filtered(lambda schedule: schedule.is_overdue)
+            due_soon_schedules = schedules.filtered(
+                lambda schedule: self._schedule_due_soon(schedule, today, thirty_days_ahead)
             )
-
-            upcoming_maintenance = schedules.filtered(
-                lambda s: (
-                    s.schedule_by_time and s.next_maintenance_date
-                    and today <= s.next_maintenance_date <= ninety_days_ahead
+            attention_schedules = (overdue_schedules | due_soon_schedules).sorted(
+                key=lambda schedule: (
+                    0 if schedule.is_overdue else 1,
+                    schedule.next_maintenance_date or date.max,
+                    schedule.km_until_due or 0.0,
+                    schedule.id,
                 )
-                or (
-                    s.schedule_by_odometer and s.next_maintenance_odometer
-                    and s.current_vehicle_odometer < s.next_maintenance_odometer
-                )
-            ).sorted(
-                key=lambda s: (
-                    s.next_maintenance_date or date.max,
-                    s.next_maintenance_odometer or 0.0,
-                    s.id,
-                )
-            )[:5]
+            )[:8]
 
             # -----------------------------------------------------------------
             # CERTIFICATES
             # -----------------------------------------------------------------
-            expiring_certificates = self.env['fleet.vehicle.certificate'].search([
-                ('company_id', '=', company.id),
-                ('expiry_date', '<=', ninety_days_ahead),
-                ('expiry_date', '>=', today),
-            ], order='expiry_date asc')
-            expired_certificates = self.env['fleet.vehicle.certificate'].search([
-                ('company_id', '=', company.id),
-                ('expiry_date', '<', today),
-            ])
+            certificate_domain = [('company_id', '=', company.id)]
+            if project_id:
+                certificate_domain.append(('vehicle_id', 'in', vehicles.ids))
+            expiring_certificates = self.env['fleet.vehicle.certificate'].search(
+                certificate_domain + [
+                    ('expiry_date', '<=', ninety_days_ahead),
+                    ('expiry_date', '>=', today),
+                ],
+                order='expiry_date asc',
+            )
+            expired_certificates = self.env['fleet.vehicle.certificate'].search(
+                certificate_domain + [('expiry_date', '<', today)],
+                order='expiry_date asc',
+            )
 
             # -----------------------------------------------------------------
             # DRIVERS
@@ -229,12 +247,12 @@ class FleetDashboard(models.Model):
             ))
 
             assignments_model = self.env['fleet.driver.assignment']
+            assignment_domain = []
             if 'company_id' in assignments_model._fields:
-                assignments = assignments_model.search([
-                    ('company_id', '=', company.id),
-                ])
-            else:
-                assignments = assignments_model.search([])
+                assignment_domain.append(('company_id', '=', company.id))
+            if project_id:
+                assignment_domain.append(('vehicle_id', 'in', vehicles.ids))
+            assignments = assignments_model.search(assignment_domain)
             active_assignments = assignments.filtered(lambda a: a.is_active)
 
             violations_model = self.env['fleet.driver.violation']
@@ -289,6 +307,7 @@ class FleetDashboard(models.Model):
             for vehicle_id, value in top_cost_vehicles:
                 vehicle = vehicle_lookup[vehicle_id]
                 top_cost_data.append({
+                    'id': vehicle.id,
                     'name': vehicle.name,
                     'value': value,
                     'percentage': (
@@ -308,6 +327,7 @@ class FleetDashboard(models.Model):
                 month_end = month_start + relativedelta(months=1, days=-1)
                 month_fuel = self.env['fleet.fuel.log'].search([
                     ('company_id', '=', company.id),
+                    ('vehicle_id', 'in', vehicles.ids),
                     ('date', '>=', month_start),
                     ('date', '<=', month_end),
                 ])
@@ -353,7 +373,7 @@ class FleetDashboard(models.Model):
                     'total_maintenance_cost': total_maintenance_cost,
                     'completed_maintenance_count': completed_maintenance_count,
                     'open_maintenance_count': len(open_maintenance),
-                    'maintenance_due_count': len(due_30_schedules),
+                    'maintenance_due_count': len(due_soon_schedules),
                     'maintenance_overdue_count': len(overdue_schedules),
                     'violations_count': len(violations),
                     'trainings_count': len(trainings),
@@ -394,14 +414,16 @@ class FleetDashboard(models.Model):
                     'expiring_certificates': len(expiring_certificates),
                     'expired_certificates': len(expired_certificates),
                     'expiring_cert_details': [{
+                        'id': cert.id,
                         'vehicle': cert.vehicle_id.name if cert.vehicle_id else _('Unknown'),
                         'certificate': (
                             cert.certificate_type_id.name
                             if cert.certificate_type_id else _('Certificate')
                         ),
                         'expiry_date': cert.expiry_date.strftime('%Y-%m-%d'),
-                    } for cert in expiring_certificates[:5]],
+                    } for cert in list(expired_certificates[:5]) + list(expiring_certificates[:5])],
                     'upcoming_maintenance': [{
+                        'id': schedule.id,
                         'vehicle': (
                             schedule.vehicle_id.name
                             if schedule.vehicle_id else _('All Vehicles')
@@ -416,16 +438,28 @@ class FleetDashboard(models.Model):
                         'days_until_due': schedule.days_until_due,
                         'units_until_due': schedule.km_until_due,
                         'overdue': schedule.is_overdue,
-                    } for schedule in (
-                        overdue_schedules.sorted(key=lambda s: s.id)
-                        | upcoming_maintenance
-                    )[:8]],
+                    } for schedule in attention_schedules],
                     'expiring_licenses': [{
+                        'id': driver.id,
                         'driver': driver.name,
                         'license_number': driver.license_number,
                         'expiry_date': driver.license_expiry_date.strftime('%Y-%m-%d'),
                     } for driver in expiring_licenses],
                 },
+                'projects': projects,
+                'project_id': project_id or False,
+                'workshop': self._workshop_snapshot(vehicles, fuel_logs, today),
+                'drill': self._drill_targets(
+                    vehicles=vehicles,
+                    today=today,
+                    period_start=period_start,
+                    period_end=period_end,
+                    fuel_logs=fuel_logs,
+                    overdue_schedules=overdue_schedules,
+                    expired_certificates=expired_certificates,
+                    open_maintenance=open_maintenance,
+                    project_id=project_id,
+                ),
             }
 
         except Exception as exc:
@@ -434,9 +468,173 @@ class FleetDashboard(models.Model):
                 exc,
                 exc_info=True,
             )
-            return self._empty_dashboard_data()
+            payload = self._empty_dashboard_data()
+            payload['meta']['error'] = _(
+                'The dashboard could not be calculated. Refresh the page. If the figures stay empty, check the server log.'
+            )
+            return payload
 
     @api.model
+    def _revenue_in_period(self, contracts, period_start, period_end):
+        total = 0.0
+        for contract in contracts:
+            if not contract.start_date or not contract.end_date:
+                continue
+            start = max(contract.start_date, period_start)
+            end = min(contract.end_date, period_end)
+            if end < start:
+                continue
+            overlap_days = (end - start).days + 1
+            duration = contract.duration_days or overlap_days
+            if duration <= 0:
+                continue
+            total += (contract.total_rental_amount or 0.0) * overlap_days / duration
+        return total
+
+    def _schedule_due_soon(self, schedule, today, thirty_days_ahead):
+        if schedule.is_overdue:
+            return False
+        if schedule.schedule_by_time and schedule.next_maintenance_date:
+            if today <= schedule.next_maintenance_date <= thirty_days_ahead:
+                return True
+        if schedule.schedule_by_odometer and schedule.next_maintenance_odometer:
+            remaining = schedule.km_until_due or 0.0
+            window = max(500.0, (schedule.odometer_interval or 0.0) * 0.1)
+            if 0 < remaining <= window:
+                return True
+        return False
+
+    def _workshop_snapshot(self, vehicles, fuel_logs=None, today=None):
+        snapshot = {
+            'open_jobs': 0,
+            'draft': 0,
+            'diagnosis': 0,
+            'approved': 0,
+            'waiting_parts': 0,
+            'job_ids': [],
+            'fuel_over_target': 0,
+            'no_log_today': 0,
+        }
+        fuel_logs = fuel_logs if fuel_logs is not None else self.env['fleet.fuel.log']
+        over_logs = fuel_logs.filtered(
+            lambda log: log.fuel_efficiency
+            and log.vehicle_id.target_km_per_litre
+            and log.fuel_efficiency < log.vehicle_id.target_km_per_litre
+        )
+        snapshot['fuel_over_target'] = len(set(over_logs.mapped('vehicle_id').ids))
+        if today and vehicles:
+            logged_today = set(self.env['fleet.log.sheet'].search([
+                ('vehicle_id', 'in', vehicles.ids),
+                ('date', '=', today),
+                ('state', 'in', ('confirmed', 'done')),
+            ]).mapped('vehicle_id').ids)
+            snapshot['no_log_today'] = len(vehicles.filtered(
+                lambda vehicle: vehicle.id not in logged_today
+                and vehicle.state not in ('sold', 'disposed', 'out_of_service')
+            ))
+        if not vehicles or 'workshop.job.sheet' not in self.env:
+            return snapshot
+        jobs = self.env['workshop.job.sheet'].search([
+            ('vehicle_id', 'in', vehicles.ids),
+            ('state', '!=', 'done'),
+        ])
+        snapshot.update({
+            'open_jobs': len(jobs),
+            'draft': len(jobs.filtered(lambda job: job.state == 'draft')),
+            'diagnosis': len(jobs.filtered(lambda job: job.state == 'diagnosis')),
+            'approved': len(jobs.filtered(lambda job: job.state == 'approved')),
+            'job_ids': jobs.ids,
+        })
+        if jobs and 'spare.part.demand' in self.env:
+            snapshot['waiting_parts'] = self.env['spare.part.demand'].search_count([
+                ('job_sheet_id', 'in', jobs.ids),
+                ('state', 'in', ('draft', 'approved')),
+            ])
+        return snapshot
+
+    def _drill_targets(self, vehicles, today, period_start, period_end, fuel_logs,
+                       overdue_schedules, expired_certificates, open_maintenance,
+                       project_id=False):
+        workshop = self._workshop_snapshot(vehicles, fuel_logs, today)
+        over_logs = fuel_logs.filtered(
+            lambda log: log.fuel_efficiency
+            and log.vehicle_id.target_km_per_litre
+            and log.fuel_efficiency < log.vehicle_id.target_km_per_litre
+        )
+        logged_today = set(self.env['fleet.log.sheet'].search([
+            ('vehicle_id', 'in', vehicles.ids),
+            ('date', '=', today),
+            ('state', 'in', ('confirmed', 'done')),
+        ]).mapped('vehicle_id').ids)
+        missing_ids = vehicles.filtered(
+            lambda vehicle: vehicle.id not in logged_today
+            and vehicle.state not in ('sold', 'disposed', 'out_of_service')
+        ).ids
+        in_workshop_ids = vehicles.filtered(
+            lambda vehicle: vehicle.state == 'in_maintenance'
+        ).ids
+
+        def target(model, name, record_ids):
+            return {
+                'model': model,
+                'name': name,
+                'domain': [('id', 'in', list(record_ids))],
+            }
+
+        period_start_value = fields.Date.to_string(period_start)
+        period_end_value = fields.Date.to_string(period_end)
+        open_jobs = target(
+            'workshop.job.sheet', _('Open workshop jobs'), workshop['job_ids'],
+        ) if 'workshop.job.sheet' in self.env else {
+            'model': False, 'name': '', 'domain': [],
+        }
+        return {
+            'vehicles': target('fleet.vehicle', _('Vehicles'), vehicles.ids),
+            'in_workshop': target('fleet.vehicle', _('In workshop'), in_workshop_ids),
+            'overdue_service': target(
+                'fleet.maintenance.schedule', _('Overdue service'), overdue_schedules.ids,
+            ),
+            'expired_documents': target(
+                'fleet.vehicle.certificate', _('Expired documents'), expired_certificates.ids,
+            ),
+            'open_jobs': open_jobs,
+            'fuel_over_target': target(
+                'fleet.fuel.log', _('Fuel over target'), over_logs.ids,
+            ),
+            'no_log_today': target('fleet.vehicle', _('No log today'), missing_ids),
+            'open_maintenance': target(
+                'fleet.maintenance', _('Open maintenance'), open_maintenance.ids,
+            ),
+            'fuel_logs': {
+                'model': 'fleet.fuel.log',
+                'name': _('Fuel logs'),
+                'domain': [
+                    ('vehicle_id', 'in', vehicles.ids),
+                    ('date', '>=', period_start_value),
+                    ('date', '<=', period_end_value),
+                ],
+            },
+            'log_sheets': {
+                'model': 'fleet.log.sheet',
+                'name': _('Log sheets'),
+                'domain': [
+                    ('vehicle_id', 'in', vehicles.ids),
+                    ('date', '>=', period_start_value),
+                    ('date', '<=', period_end_value),
+                    ('state', 'in', ['confirmed', 'done']),
+                ],
+            },
+            'rentals': {
+                'model': 'fleet.rental.contract',
+                'name': _('Contracts in period'),
+                'domain': [
+                    ('state', 'in', ['active', 'completed']),
+                    ('start_date', '<=', period_end_value),
+                    ('end_date', '>=', period_start_value),
+                ] + ([('project_id', '=', project_id)] if project_id else []),
+            },
+        }
+
     def _empty_dashboard_data(self):
         """Return a stable payload so the OWL template never receives None."""
         return {
@@ -447,6 +645,7 @@ class FleetDashboard(models.Model):
                 'period_start': '',
                 'period_end': '',
                 'distance_source': '',
+                'error': '',
             },
             'kpis': {
                 'total_vehicles': 0,
@@ -494,4 +693,17 @@ class FleetDashboard(models.Model):
                 'upcoming_maintenance': [],
                 'expiring_licenses': [],
             },
+            'projects': [],
+            'project_id': False,
+            'workshop': {
+                'open_jobs': 0,
+                'draft': 0,
+                'diagnosis': 0,
+                'approved': 0,
+                'waiting_parts': 0,
+                'job_ids': [],
+                'fuel_over_target': 0,
+                'no_log_today': 0,
+            },
+            'drill': {},
         }

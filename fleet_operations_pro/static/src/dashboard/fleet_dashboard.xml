@@ -16,12 +16,27 @@
                         </small>
                     </t>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2 align-items-center">
+                    <select class="form-select" t-on-change="onProjectChange">
+                        <option value="">All projects</option>
+                        <t t-if="state.data and state.data.projects">
+                            <t t-foreach="state.data.projects" t-as="project" t-key="project.id">
+                                <option t-att-value="project.id" t-att-selected="state.projectId === project.id">
+                                    <t t-esc="project.name"/>
+                                </option>
+                            </t>
+                        </t>
+                    </select>
                     <button class="btn btn-primary" t-on-click="refresh">
                         <i class="fa fa-refresh"/> Refresh
                     </button>
                 </div>
             </div>
+            <t t-if="state.data and state.data.meta and state.data.meta.error">
+                <div class="alert alert-danger" role="alert">
+                    <t t-esc="state.data.meta.error"/>
+                </div>
+            </t>
 
             <t t-if="state.loading">
                 <div class="text-center p-5">
@@ -32,10 +47,59 @@
 
             <t t-else="">
                 <t t-if="state.data">
+                    <div class="row mb-4" t-if="state.data.workshop">
+                        <div class="col-lg col-md-4 col-6 mb-3">
+                            <div class="card border-danger h-100 o_dashboard_click" data-drill="overdue_service" t-on-click="onDrillClick">
+                                <div class="card-body">
+                                    <h6 class="text-danger">Overdue service</h6>
+                                    <h3 class="mb-0"><t t-esc="state.data.kpis.maintenance_overdue_count"/></h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg col-md-4 col-6 mb-3">
+                            <div class="card border-danger h-100 o_dashboard_click" data-drill="expired_documents" t-on-click="onDrillClick">
+                                <div class="card-body">
+                                    <h6 class="text-danger">Expired documents</h6>
+                                    <h3 class="mb-0"><t t-esc="state.data.kpis.expired_certificates"/></h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg col-md-4 col-6 mb-3">
+                            <div class="card border-warning h-100 o_dashboard_click" data-drill="open_jobs" t-on-click="onDrillClick">
+                                <div class="card-body">
+                                    <h6>Open workshop jobs</h6>
+                                    <h3 class="mb-0"><t t-esc="state.data.workshop.open_jobs"/></h3>
+                                    <small class="text-muted">
+                                        <t t-esc="state.data.workshop.diagnosis"/> diagnosis
+                                        · <t t-esc="state.data.workshop.waiting_parts"/> waiting on parts
+                                        · <t t-esc="state.data.workshop.approved"/> work order
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg col-md-4 col-6 mb-3">
+                            <div class="card border-warning h-100 o_dashboard_click" data-drill="fuel_over_target" t-on-click="onDrillClick">
+                                <div class="card-body">
+                                    <h6>Fuel over target</h6>
+                                    <h3 class="mb-0"><t t-esc="state.data.workshop.fuel_over_target"/></h3>
+                                    <small class="text-muted">Vehicles below their km/L target</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg col-md-4 col-6 mb-3">
+                            <div class="card h-100 o_dashboard_click" data-drill="no_log_today" t-on-click="onDrillClick">
+                                <div class="card-body">
+                                    <h6>No log today</h6>
+                                    <h3 class="mb-0"><t t-esc="state.data.workshop.no_log_today"/></h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Primary KPI Cards -->
                     <div class="row mb-4">
                         <div class="col-lg-3 col-md-6 mb-3">
-                            <div class="card bg-primary text-white">
+                            <div class="card bg-primary text-white o_dashboard_click" data-drill="vehicles" t-on-click="onDrillClick">
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div>
@@ -77,6 +141,7 @@
                                             <h2 class="mb-0"><t t-esc="formatCurrency(state.data.kpis.total_costs)"/></h2>
                                             <small class="text-muted">
                                                 Fuel: <t t-esc="formatCurrency(state.data.kpis.total_fuel_cost)"/>
+                                                · Contracts: <t t-esc="formatCurrency(state.data.kpis.rental_revenue)"/>
                                             </small>
                                         </div>
                                         <i class="fa fa-money fa-2x opacity-50"/>
@@ -86,17 +151,17 @@
                         </div>
                         
                         <div class="col-lg-3 col-md-6 mb-3">
-                            <div class="card bg-info text-white">
+                            <div class="card bg-info text-white o_dashboard_click" data-drill="in_workshop" t-on-click="onDrillClick">
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div>
-                                            <h5 class="card-title text-white-50">Rental Revenue</h5>
-                                            <h2 class="mb-0"><t t-esc="formatCurrency(state.data.kpis.rental_revenue)"/></h2>
+                                            <h5 class="card-title text-white-50">In Workshop</h5>
+                                            <h2 class="mb-0"><t t-esc="state.data.kpis.in_service_vehicles"/></h2>
                                             <small class="text-white-50">
-                                                <t t-esc="state.data.kpis.active_rentals"/> Active Rentals
+                                                Open job or maintenance
                                             </small>
                                         </div>
-                                        <i class="fa fa-line-chart fa-2x opacity-50"/>
+                                        <i class="fa fa-wrench fa-2x opacity-50"/>
                                     </div>
                                 </div>
                             </div>
@@ -106,20 +171,20 @@
                     <!-- Secondary KPI Cards -->
                     <div class="row mb-4">
                         <div class="col-lg-3 col-md-6 mb-3">
-                            <div class="card">
+                            <div class="card o_dashboard_click" data-drill="log_sheets" t-on-click="onDrillClick">
                                 <div class="card-body">
                                     <div class="d-flex align-items-center mb-2">
                                         <i class="fa fa-road text-primary me-2"/>
                                         <h6 class="card-title mb-0">Total Distance</h6>
                                     </div>
                                     <h4 class="mb-0"><t t-esc="formatNumber(state.data.kpis.total_distance, 0)"/> km</h4>
-                                    <small class="text-muted"><t t-esc="state.data.kpis.total_trips"/> trips</small>
+                                    <small class="text-muted"><t t-esc="state.data.kpis.total_trips"/> log sheets</small>
                                 </div>
                             </div>
                         </div>
                         
                         <div class="col-lg-3 col-md-6 mb-3">
-                            <div class="card">
+                            <div class="card o_dashboard_click" data-drill="fuel_logs" t-on-click="onDrillClick">
                                 <div class="card-body">
                                     <div class="d-flex align-items-center mb-2">
                                         <i class="fa fa-tint text-primary me-2"/>
@@ -132,7 +197,7 @@
                         </div>
                         
                         <div class="col-lg-3 col-md-6 mb-3">
-                            <div class="card">
+                            <div class="card o_dashboard_click" data-drill="open_maintenance" t-on-click="onDrillClick">
                                 <div class="card-body">
                                     <div class="d-flex align-items-center mb-2">
                                         <i class="fa fa-wrench text-primary me-2"/>
@@ -263,8 +328,8 @@
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    <t t-foreach="state.data.charts.top_cost_vehicles" t-as="vehicle" t-key="vehicle.name">
-                                                        <tr>
+                                                    <t t-foreach="state.data.charts.top_cost_vehicles" t-as="vehicle" t-key="vehicle.id">
+                                                        <tr class="o_dashboard_click" t-on-click="() => this.openRecord('fleet.vehicle', vehicle.id)">
                                                             <td>
                                                                 <div class="d-flex align-items-center">
                                                                     <i class="fa fa-car text-muted me-2"/>
@@ -354,17 +419,18 @@
                                         </div>
                                     </div>
                                     <t t-if="state.data.alerts.expiring_cert_details.length">
-                                        <h6 class="text-muted mb-2">Upcoming Expiries:</h6>
+                                        <h6 class="text-muted mb-2">Expired and upcoming:</h6>
                                         <div class="list-group list-group-flush">
                                             <t t-foreach="state.data.alerts.expiring_cert_details" t-as="cert" t-key="cert_index">
-                                                <div class="list-group-item px-0 py-2">
+                                                <div class="list-group-item px-0 py-2 o_dashboard_click" t-on-click="() => this.openRecord('fleet.vehicle.certificate', cert.id)">
                                                     <div class="d-flex justify-content-between">
                                                         <div>
                                                             <div class="fw-bold small"><t t-esc="cert.vehicle"/></div>
                                                             <small class="text-muted"><t t-esc="cert.certificate"/></small>
                                                         </div>
                                                         <small t-att-class="'badge bg-' + cert.status_class">
-                                                            <t t-esc="cert.days_left"/> days
+                                                            <t t-if="cert.status == 'Expired'">Expired</t>
+                                                            <t t-else=""><t t-esc="cert.days_left"/> days</t>
                                                         </small>
                                                     </div>
                                                 </div>
@@ -390,7 +456,7 @@
                                             <t t-esc="state.data.kpis.maintenance_overdue_count"/> Overdue
                                         </span>
                                         <span class="badge bg-warning text-dark">
-                                            <t t-esc="state.data.kpis.maintenance_due_count"/> Due / Due Soon
+                                            <t t-esc="state.data.kpis.maintenance_due_count"/> Due in 30 days
                                         </span>
                                         <span class="badge bg-secondary">
                                             <t t-esc="state.data.kpis.open_maintenance_count"/> Open Orders
@@ -399,7 +465,7 @@
                                     <t t-if="state.data.alerts.upcoming_maintenance.length">
                                         <div class="list-group list-group-flush">
                                             <t t-foreach="state.data.alerts.upcoming_maintenance" t-as="maint" t-key="maint_index">
-                                                <div class="list-group-item px-0 py-2">
+                                                <div class="list-group-item px-0 py-2 o_dashboard_click" t-on-click="() => this.openRecord('fleet.maintenance.schedule', maint.id)">
                                                     <div class="d-flex justify-content-between align-items-start">
                                                         <div>
                                                             <div class="fw-bold small"><t t-esc="maint.vehicle"/></div>
@@ -545,7 +611,7 @@
                                 </table>
                             </div>
                             <small class="text-muted">
-                                Showing top <t t-esc="costTableState.rows.length"/> vehicles by total cost.
+                                Last 30 days. Showing top <t t-esc="costTableState.rows.length"/> vehicles by total cost.
                             </small>
                         </t>
                     </div>

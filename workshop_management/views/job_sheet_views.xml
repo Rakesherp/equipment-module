@@ -49,10 +49,12 @@
                     <button name="action_approve"
                             type="object" string="Approve"
                             class="btn-success"
+                            groups="workshop_management.group_workshop_manager"
                             invisible="state != 'diagnosis'"/>
 
                     <button name="action_done"
                             type="object" string="Done"
+                            groups="workshop_management.group_workshop_technician"
                             invisible="state != 'approved'"/>
 
                     <field name="state" widget="statusbar"
@@ -185,13 +187,64 @@
         </field>
     </record>
 
+    <record id="view_job_sheet_kanban" model="ir.ui.view">
+        <field name="name">workshop.job.sheet.kanban</field>
+        <field name="model">workshop.job.sheet</field>
+        <field name="arch" type="xml">
+            <kanban string="Job Sheets" sample="1" default_group_by="state"
+                    class="o_kanban_small_column" quick_create="false"
+                    group_create="false" group_edit="false" group_delete="false">
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="workshop_id"/>
+                <field name="technician_id"/>
+                <field name="date"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click">
+                            <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_headings">
+                                    <strong class="o_kanban_record_title">
+                                        <field name="name"/>
+                                    </strong>
+                                    <div class="o_kanban_record_subtitle">
+                                        <field name="vehicle_id"/>
+                                    </div>
+                                </div>
+                                <field name="state" widget="badge"
+                                       decoration-success="state == 'done'"
+                                       decoration-warning="state == 'approved'"
+                                       decoration-info="state == 'diagnosis'"/>
+                            </div>
+                            <div class="o_kanban_record_body">
+                                <div t-if="record.workshop_id.raw_value">
+                                    <i class="fa fa-building-o" title="Workshop"/>
+                                    <field name="workshop_id"/>
+                                </div>
+                                <div t-if="record.technician_id.raw_value">
+                                    <i class="fa fa-user" title="Technician"/>
+                                    <field name="technician_id"/>
+                                </div>
+                                <div>
+                                    <i class="fa fa-calendar" title="Date"/>
+                                    <field name="date"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
     <!-- ============================================================ -->
     <!-- ACTION                                                        -->
     <!-- ============================================================ -->
     <record id="action_job_sheet" model="ir.actions.act_window">
         <field name="name">Job Sheets</field>
         <field name="res_model">workshop.job.sheet</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_job_sheet_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">

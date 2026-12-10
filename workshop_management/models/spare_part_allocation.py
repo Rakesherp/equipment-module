@@ -137,6 +137,12 @@ class SparePartAllocation(models.Model):
     # WORKFLOW
     # ─────────────────────────────────────────────
 
+    @api.onchange('demand_id')
+    def _onchange_demand_warehouse(self):
+        workshop = self.demand_id.workshop_id
+        if workshop and workshop.warehouse_id:
+            self.warehouse_id = workshop.warehouse_id
+
     def action_allocate(self):
         if not (self.env.user.has_group('workshop_management.group_spare_allocation_user')
                 or self.env.user.has_group('workshop_management.group_workshop_manager')):
@@ -148,9 +154,13 @@ class SparePartAllocation(models.Model):
 
     def action_issue(self):
         """
-        FIXED: _create_stock_picking now checks availability before
-        calling button_validate, and saves the picking reference.
+        Issue allocated parts from the allocation warehouse.
+        Stock is checked before validation. A shortage leaves the
+        allocation in Allocated and does not create a transfer.
         """
+        if not (self.env.user.has_group('workshop_management.group_spare_allocation_user')
+                or self.env.user.has_group('workshop_management.group_workshop_manager')):
+            raise ValidationError(_('You do not have permission to issue spare parts.'))
         for rec in self:
             if rec.state != 'allocated':
                 raise ValidationError(_('Only allocated items can be issued.'))
@@ -168,33 +178,44 @@ class SparePartAllocation(models.Model):
     # STOCK INTEGRATION — FIXED
     # ─────────────────────────────────────────────
 
+    def _internal_picking_locations(self):
+        """Internal transfer of the warehouse selected on this allocation."""
+        self.ensure_one()
+        warehouse = self.warehouse_id
+        if not warehouse:
+            raise ValidationError(_('Select a warehouse before issuing spare parts.'))
+        picking_type = warehouse.int_type_id
+        if not picking_type:
+            raise ValidationError(_(
+                'Warehouse "%(warehouse)s" has no internal transfer operation. '
+                'Configure it under Inventory → Configuration → Warehouses.',
+                warehouse=warehouse.display_name,
+            ))
+        source = picking_type.default_location_src_id or warehouse.lot_stock_id
+        destination = picking_type.default_location_dest_id
+        if not source or not destination:
+            raise ValidationError(_(
+                'Set the default source and destination on the internal transfer '
+                'operation of warehouse "%(warehouse)s".',
+                warehouse=warehouse.display_name,
+            ))
+        return picking_type, source, destination
+
     def _create_stock_picking(self):
         """
-        FIXED:
-          - Checks source/dest location is configured on picking type
-          - Checks stock availability after action_assign()
-            before attempting button_validate()
-          - If stock is insufficient: saves picking, links it,
-            raises a clear ValidationError instead of crashing
-          - Uses skip_immediate=True context to suppress the
-            immediate transfer wizard popup in Odoo 18
-          - Saves picking_id so user can find the transfer later
+        Move parts with the allocation warehouse's internal transfer.
+        Availability is checked after reservation. A shortage raises
+        ValidationError, and the whole issue is rolled back.
         """
         self.ensure_one()
-        picking_type = self.env.ref('stock.picking_type_internal')
-
-        if not picking_type.default_location_src_id or \
-                not picking_type.default_location_dest_id:
-            raise ValidationError(
-                _('Internal picking type is missing source or destination location. '
-                  'Please configure it in Inventory → Configuration → Operations Types.')
-            )
+        picking_type, source, destination = self._internal_picking_locations()
 
         picking = self.env['stock.picking'].create({
             'picking_type_id': picking_type.id,
-            'location_id': picking_type.default_location_src_id.id,
-            'location_dest_id': picking_type.default_location_dest_id.id,
+            'location_id': source.id,
+            'location_dest_id': destination.id,
             'origin': self.name,
+            'company_id': picking_type.company_id.id,
         })
 
         for line in self.line_ids:
@@ -211,28 +232,24 @@ class SparePartAllocation(models.Model):
         picking.action_confirm()
         picking.action_assign()
 
-        # Check availability before validating
+        # Odoo 18 keeps the reserved quantity on stock.move.quantity.
         unavailable = []
         for move in picking.move_ids:
             if move.state not in ('assigned', 'done'):
                 unavailable.append(
-                    f"  • {move.product_id.name}: "
-                    f"requested {move.product_uom_qty}, "
-                    f"available {move.reserved_availability}"
+                    _('• %(product)s: requested %(requested)s, available %(available)s',
+                      product=move.product_id.display_name,
+                      requested=move.product_uom_qty,
+                      available=move.quantity)
                 )
 
         if unavailable:
-            # Link picking so user can find and validate manually
-            self.picking_id = picking.id
-            picking.message_post(
-                body=_('⚠️ Insufficient stock:\n%s') % '\n'.join(unavailable)
-            )
-            raise ValidationError(
-                _('Insufficient stock for the following spare parts:\n%s\n\n'
-                  'The stock transfer (%s) has been saved. '
-                  'Please restock and validate it manually from Inventory.')
-                % ('\n'.join(unavailable), picking.name)
-            )
+            raise ValidationError(_(
+                'Insufficient stock in warehouse "%(warehouse)s":\n%(lines)s\n\n'
+                'Nothing was issued. Restock that warehouse and try again.',
+                warehouse=self.warehouse_id.display_name,
+                lines='\n'.join(unavailable),
+            ))
 
         # All stock available — validate without wizard popup
         picking.with_context(
@@ -250,19 +267,20 @@ class SparePartAllocation(models.Model):
           - work_order_line records from allocation lines (with unit_price)
         """
         self.ensure_one()
+        if not (self.env.user.has_group('workshop_management.group_spare_allocation_user')
+                or self.env.user.has_group('workshop_management.group_workshop_technician')):
+            raise ValidationError(_('You do not have permission to create a work order from this allocation.'))
+        if not self.job_sheet_id:
+            raise ValidationError(_('Link this allocation to a job sheet before creating a work order.'))
 
-        # Get complaint from job sheet
-        complaint = (
-            self.job_sheet_id.complaint
-            if self.job_sheet_id else ''
-        )
+        complaint = self.job_sheet_id.complaint or ''
         # Get root_cause from linked diagnosis
         root_cause = ''
         if self.demand_id and self.demand_id.diagnosis_id:
             root_cause = self.demand_id.diagnosis_id.root_cause or ''
 
         work_order = self.env['workshop.work.order'].create({
-            'job_sheet_id': self.job_sheet_id.id if self.job_sheet_id else False,
+            'job_sheet_id': self.job_sheet_id.id,
             'vehicle_id': self.vehicle_id.id,
             'workshop_id': self.workshop_id.id,
             'complaint': complaint,          # FIX 4

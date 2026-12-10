@@ -7,7 +7,7 @@
     <record id="action_workshop_diagnosis" model="ir.actions.act_window">
         <field name="name">Diagnosis Orders</field>
         <field name="res_model">workshop.diagnosis</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_workshop_diagnosis_search"/>
     </record>
 
@@ -35,6 +35,61 @@
         </field>
     </record>
 
+    <record id="view_workshop_diagnosis_kanban" model="ir.ui.view">
+        <field name="name">workshop.diagnosis.kanban</field>
+        <field name="model">workshop.diagnosis</field>
+        <field name="arch" type="xml">
+            <kanban string="Diagnosis Orders" sample="1" default_group_by="state"
+                    class="o_kanban_small_column" quick_create="false"
+                    group_create="false" group_edit="false" group_delete="false">
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="technician_id"/>
+                <field name="priority"/>
+                <field name="date"/>
+                <field name="total_parts"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click">
+                            <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_headings">
+                                    <strong class="o_kanban_record_title">
+                                        <field name="name"/>
+                                    </strong>
+                                    <div class="o_kanban_record_subtitle">
+                                        <field name="vehicle_id"/>
+                                    </div>
+                                </div>
+                                <field name="state" widget="badge"
+                                       decoration-success="state == 'approved'"
+                                       decoration-warning="state == 'confirmed'"
+                                       decoration-danger="state == 'rejected'"/>
+                            </div>
+                            <div class="o_kanban_record_body">
+                                <div>
+                                    <field name="priority" widget="priority"/>
+                                </div>
+                                <div t-if="record.technician_id.raw_value">
+                                    <i class="fa fa-user" title="Technician"/>
+                                    <field name="technician_id"/>
+                                </div>
+                                <div>
+                                    <i class="fa fa-calendar" title="Date"/>
+                                    <field name="date"/>
+                                </div>
+                                <div>
+                                    <i class="fa fa-cubes" title="Parts"/>
+                                    <field name="total_parts"/> parts
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
     <!-- ============================================================ -->
     <!-- FORM VIEW                                                     -->
     <!-- ============================================================ -->
@@ -49,6 +104,7 @@
                             invisible="state != 'draft'"/>
                     <button name="action_approve" type="object"
                             string="Approve" class="btn-success"
+                            groups="workshop_management.group_workshop_manager"
                             invisible="state != 'confirmed'"/>
                     <button name="action_reject" type="object"
                             string="Reject" class="btn-danger"
@@ -56,6 +112,7 @@
                     <button name="action_create_spare_demand" type="object"
                             string="Create Spare Demand"
                             class="btn-secondary"
+                            groups="workshop_management.group_spare_demand_user"
                             invisible="state != 'approved'"/>
                     <button name="action_reset" type="object"
                             string="Reset"
