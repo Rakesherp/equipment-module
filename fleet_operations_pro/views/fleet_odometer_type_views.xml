@@ -67,18 +67,4 @@
         </field>
     </record>
 
-    <!-- ============================================================ -->
-    <!-- MENU — under Fleet → Configuration                            -->
-    <!-- ============================================================ -->
-    <!--
-        This assumes your fleet_menu_views.xml has a menu item with
-        id="menu_fleet_configuration". If it differs, adjust the parent below.
-    -->
-    <menuitem
-        id="menu_fleet_odometer_type"
-        name="Odometer Types"
-        parent="menu_fleet_configuration"
-        action="action_fleet_odometer_type"
-        sequence="25"/>
-
 </odoo>

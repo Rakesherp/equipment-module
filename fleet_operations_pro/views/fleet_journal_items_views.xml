@@ -178,11 +178,4 @@
         </field>
     </record>
 
-    <!-- Menu: Fleet → Operations → Fleet Journal Items -->
-    <menuitem id="menu_fleet_journal_items"
-              name="Fleet Journal Items"
-              parent="fleet_operations_pro.menu_fleet_operations"
-              action="action_fleet_journal_items"
-              sequence="49"/>
-
 </odoo>

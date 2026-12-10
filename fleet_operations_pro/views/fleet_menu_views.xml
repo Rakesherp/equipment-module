@@ -72,6 +72,30 @@
               action="action_manufacturer"
               sequence="3"/>
 
+    <menuitem id="menu_asset_subassembly_history"
+              name="Subassembly History"
+              parent="menu_subassembly_root"
+              action="action_subassembly_history"
+              sequence="4"/>
+
+    <menuitem id="menu_fleet_asset_odometer"
+              name="Asset Odometers"
+              parent="menu_fleet_operations"
+              action="action_fleet_asset_odometer"
+              sequence="47"/>
+
+    <menuitem id="menu_fleet_odometer_history"
+              name="Odometer History"
+              parent="menu_fleet_operations"
+              action="action_fleet_odometer_history"
+              sequence="48"/>
+
+    <menuitem id="menu_fleet_journal_items"
+              name="Fleet Journal Items"
+              parent="menu_fleet_operations"
+              action="action_fleet_journal_items"
+              sequence="49"/>
+
     <!-- Maintenance -->
     <menuitem id="menu_fleet_maintenance"
               name="Maintenance"

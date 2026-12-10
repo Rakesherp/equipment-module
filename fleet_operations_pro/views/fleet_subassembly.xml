@@ -441,15 +441,4 @@ This will update the Asset Odometer and create a history entry."/>
                ref="view_subassembly_history_search"/>
     </record>
 
-    <!-- ============================================================ -->
-    <!-- MENU ITEMS                                                    -->
-    <!-- sub-menu under the existing Fleet > Operations > Subassembly -->
-    <!-- ============================================================ -->
-
-    <menuitem id="menu_asset_subassembly_history"
-              name="Subassembly History"
-              parent="menu_subassembly_root"
-              action="action_subassembly_history"
-              sequence="4"/>
-
 </odoo>

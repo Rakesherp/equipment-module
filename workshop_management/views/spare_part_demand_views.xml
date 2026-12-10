@@ -2,16 +2,6 @@
 <odoo>
 
     <!-- ============================================================ -->
-    <!-- ACTION                                                        -->
-    <!-- ============================================================ -->
-    <record id="action_spare_part_demand" model="ir.actions.act_window">
-        <field name="name">Spare Part Demand</field>
-        <field name="res_model">spare.part.demand</field>
-        <field name="view_mode">kanban,list,form</field>
-        <field name="search_view_id" ref="view_spare_part_demand_search"/>
-    </record>
-
-    <!-- ============================================================ -->
     <!-- LIST VIEW                                                     -->
     <!-- ============================================================ -->
     <record id="view_spare_part_demand_list" model="ir.ui.view">
@@ -208,6 +198,13 @@
                 </group>
             </search>
         </field>
+    </record>
+
+    <record id="action_spare_part_demand" model="ir.actions.act_window">
+        <field name="name">Spare Part Demand</field>
+        <field name="res_model">spare.part.demand</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_spare_part_demand_search"/>
     </record>
 
 </odoo>

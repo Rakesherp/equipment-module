@@ -2,16 +2,6 @@
 <odoo>
 
     <!-- ============================================================ -->
-    <!-- ACTION                                                        -->
-    <!-- ============================================================ -->
-    <record id="action_workshop_diagnosis" model="ir.actions.act_window">
-        <field name="name">Diagnosis Orders</field>
-        <field name="res_model">workshop.diagnosis</field>
-        <field name="view_mode">kanban,list,form</field>
-        <field name="search_view_id" ref="view_workshop_diagnosis_search"/>
-    </record>
-
-    <!-- ============================================================ -->
     <!-- LIST VIEW                                                     -->
     <!-- ============================================================ -->
     <record id="view_workshop_diagnosis_list" model="ir.ui.view">
@@ -215,4 +205,11 @@
         </field>
     </record>
 
-</odoo> 
+    <record id="action_workshop_diagnosis" model="ir.actions.act_window">
+        <field name="name">Diagnosis Orders</field>
+        <field name="res_model">workshop.diagnosis</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_workshop_diagnosis_search"/>
+    </record>
+
+</odoo>

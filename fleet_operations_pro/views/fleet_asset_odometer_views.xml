@@ -323,28 +323,4 @@
         </field>
     </record>
 
-    <!-- ============================================================ -->
-    <!-- MENU ITEMS                                                    -->
-    <!-- ============================================================ -->
-
-    <!--
-        Asset Odometers — under Fleet > Operations
-        Users can see all meters across all vehicles in one place.
-    -->
-    <menuitem id="menu_fleet_asset_odometer"
-              name="Asset Odometers"
-              parent="fleet_operations_pro.menu_fleet_operations"
-              action="action_fleet_asset_odometer"
-              sequence="47"/>
-
-    <!--
-        Odometer History — under Fleet > Operations
-        Full audit log of all meter value changes.
-    -->
-    <menuitem id="menu_fleet_odometer_history"
-              name="Odometer History"
-                  parent="fleet_operations_pro.menu_fleet_operations"
-              action="action_fleet_odometer_history"
-              sequence="48"/>
-
 </odoo>
